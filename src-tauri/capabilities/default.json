@@ -1,0 +1,26 @@
+{
+  "identifier": "default",
+  "description": "Default capability for Looking Glass Tauri app",
+  "allowlist": {
+    "all": false,
+    "shell": {
+      "all": false,
+      "open": false
+    },
+    "fs": {
+      "all": false,
+      "readFile": false,
+      "writeFile": false,
+      "copyFile": false,
+      "removeFile": false,
+      "renameFile": false,
+      "createDir": true,
+      "exists": true,
+      "readDir": true
+    },
+    "custom": {
+      "save_canvas_backup": true,
+      "reveal_path": true
+    }
+  }
+}
