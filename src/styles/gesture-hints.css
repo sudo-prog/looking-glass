@@ -1,0 +1,24 @@
+/* Helper gesture hint classes – use token variables from tokens.css */
+
+/* Example: hint when panning */
+.gesture-hint-pan {
+  /* An overlay or circle could be styled using a variable color */
+  --hint-color: var(--accent-color, #ff8a00);
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--hint-color);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Double‑tap gesture hint */
+.gesture-hint-doubletap {
+  --hint-size: 16px;
+  position: absolute;
+  width: var(--hint-size);
+  height: var(--hint-size);
+  border: 2px solid var(--hint-color, var(--accent-color, #00f));
+  border-radius: 50%;
+  pointer-events: none;
+}
