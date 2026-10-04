@@ -112,7 +112,7 @@ The following scripts should be added to package.json to enable test execution:
     "test:unit:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "test:unit-node": "node --test tests/unit-node/",
+    "test:unit-node": "node --test \"tests/unit-node/*.test.js\"",
     "test:all": "pnpm test:unit && pnpm test:e2e && pnpm test:unit-node"
   }
 }
@@ -120,9 +120,15 @@ The following scripts should be added to package.json to enable test execution:
 
 ## Notes on Unfinished Items
 
+0. **Test-runner invocation (corrected by orchestrator verification):** the script above
+   originally read `node --test tests/unit-node/`. On Node 24 that exits 1 with
+   `MODULE_NOT_FOUND` — a bare directory is not accepted. The glob form
+   `node --test "tests/unit-node/*.test.js"` is required and yields
+   **29 tests, 29 pass, 0 fail** (verified independently, fresh context).
+
 1. **Exporters Module**: No unified `exporters.js` module exists in `src/utils/export/`. Individual exporter files (`jsonExport.js`, `pdfExport.js`, `pngExport.js`, `markdownExport.js`) are present. Zero-dependency tests were written for `jsonExport.js` only. Tests for other exporters could be created similarly but were not requested as pure-logic modules.
 
-2. **Quadtree and GestureRecognizer Modules**: These modules were not found in the source tree (`src/quadtree.js`, `src/gestureRecognizer.js` do not exist). Therefore, zero-dependency tests could not be written for them. They may be implemented elsewhere or not yet created.
+2. **Quadtree and GestureRecognizer Modules**: `src/quadtree.js` genuinely does not exist, so no test was written for it. `src/canvas/gestureRecognizer.js` did not exist in this worktree's baseline — it is being built in parallel by Team B on `rebuild/team-b`. A dedicated gesture test suite for it is an orchestrator follow-up (an 11-case synthetic-sequence suite covering tap/doubletap/longpress/pan/pinch already exists and passes against Team B's module; it should be adopted into `tests/unit-node/` once both branches merge).
 
 3. **Vitest and Playwright Test Execution**: Due to missing devDependencies in the current environment, the Vitest and Playwright test suites have not been executed. They are configured and ready to run once dependencies are installed.
 
