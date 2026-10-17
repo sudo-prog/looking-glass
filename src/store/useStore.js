@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { store as idbStore } from '../data/store.js';
 import { createItem, ITEM_TYPES, createFicharioPage, FICHARIO_COLOR_ORDER, FICHARIO_PAGE_KINDS } from '../data/schema.js';
 import { spacesSlice } from '../ui/spacesSlice.js';
+import { immichSlice } from './immichSlice.js';
 import { playSound } from '../utils/microSounds.js';
 
 let viewportSaveTimer = null;
@@ -24,6 +25,7 @@ function newItemScreenCenter(vp) {
 export const useStore = create((set, get) => ({
   // Spread spacesSlice — provides spaces, activeSpaceId, initSpaces, switchSpace, createSpace, renameSpace, deleteSpace, refreshSpaceCount
   ...spacesSlice(set, get),
+  ...immichSlice(set, get),
 
   // Canvas state
   canvasId: null,
