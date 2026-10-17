@@ -1,0 +1,18 @@
+#token-preview-panel {
+  background: var(--panel-bg, #fff);
+  color: var(--panel-fg, #000);
+  padding: var(--space-4, 16px);
+  font-family: var(--font-ui, system-ui);
+  max-width: 100vw;
+  overflow-y: auto;
+}
+.token-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2,8px) 0;
+  align-items: center;
+}
+.grid-rows {
+  display: flex;
+  flex-direction: column;
+}

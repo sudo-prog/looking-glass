@@ -176,6 +176,7 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
   const sidebarRef = useRef(null);
   const dragOverIndex = useRef(null);
   const longPressTimer = useRef(null);
+  const touchStartY = useRef(null);
   const [isMobile, setIsMobile] = useState(false);
 
   // Load menu icon order from theme config
@@ -225,6 +226,15 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     }));
   }, []);
 
+  // Re-announce the glass surface whenever the mobile bottom bar expands
+  useEffect(() => {
+    if (!isMobile || !mobileExpanded) return;
+    if (!sidebarRef.current) return;
+    window.dispatchEvent(new CustomEvent('glass-surface-mount', {
+      detail: { surface: 'toolbar', id: 'sidebar', element: sidebarRef.current },
+    }));
+  }, [isMobile, mobileExpanded]);
+
   const handleThemeToggle = useCallback(() => {
     const newDark = !dark;
     toggleTheme(newDark ? 'dark' : 'light');
@@ -246,6 +256,19 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     setMobileExpanded(false);
     setCollapsed(true);
   }, []);
+
+  const handleTouchStart = useCallback((e) => {
+    if (!isMobile || !mobileExpanded) return;
+    touchStartY.current = e.touches[0].clientY;
+  }, [isMobile, mobileExpanded]);
+
+  const handleTouchEnd = useCallback((e) => {
+    if (!isMobile || !mobileExpanded) return;
+    if (touchStartY.current === null) return;
+    const deltaY = e.changedTouches[0].clientY - touchStartY.current;
+    touchStartY.current = null;
+    if (deltaY > 60) closeMobile();
+  }, [isMobile, mobileExpanded, closeMobile]);
 
   const handleNavClick = useCallback((id) => {
     setActiveItem(id);
@@ -343,8 +366,13 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     setDraggingIndex(null);
   }, []);
 
-  // ── Collapsed: floating glass orb ──
-  if (collapsed) {
+  // On mobile the sidebar is a persistent bottom bar that expands into a
+  // full-height sheet, so it is always mounted — `collapsed` only drives the
+  // desktop FAB behaviour.
+  const mobileMode = isMobile;
+
+  // ── Collapsed (desktop only): floating glass orb ──
+  if (collapsed && !mobileMode) {
     return (
       <>
         <button
@@ -362,28 +390,12 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     );
   }
 
-  // On mobile: never show the expanding panel — just keep the FAB
-  // (the expanded sidebar is a bottom nav rendered below when mobileExpanded)
-  if (isMobile && !mobileExpanded) {
-    return (
-      <>
-        <button
-          ref={sidebarRef}
-          className="lg-sidebar-fab"
-          onClick={handleFabClick}
-          aria-label="Open menu"
-          title="Menu"
-        >
-          <List size={22} weight="regular" />
-        </button>
-        <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)} />
-        <BookmarksPanel isOpen={showBookmarks} onClose={() => setShowBookmarks(false)} />
-      </>
-    );
-  }
-
+  // Mobile renders the persistent bottom bar (collapsed) or the expanded
+  // sheet — handled below via `expandedClass`, so no early return here.
   const isExpanded = !collapsed;
-  const expandedClass = isMobile ? (mobileExpanded ? 'lg-sidebar--expanded' : '') : (isExpanded ? 'lg-sidebar--expanded' : '');
+  const expandedClass = isMobile
+    ? (mobileExpanded ? 'lg-sidebar--expanded' : ' lg-sidebar--collapsed'.trim())
+    : (isExpanded ? 'lg-sidebar--expanded' : '');
 
   return (
     <>
@@ -411,29 +423,70 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
             justify-content: flex-start !important;
           }
         }
+        @media (min-width: 768px) {
+          .lg-sidebar--expanded {
+            min-height: 100dvh !important;
+          }
+        }
         .lg-sidebar--expanded {
-          min-height: 100dvh !important;
           padding-bottom: env(safe-area-inset-bottom) !important;
         }
         .lg-sidebar__flyout {
           overflow-x: auto !important;
         }
       `}</style>
-      {/* Click-outside backdrop (shown on mobile while the bottom nav is open) */}\n      <div
-
+      {/* Click-outside backdrop (shown on mobile while the bottom nav is open) */}
+      <div
         className={`lg-sidebar-backdrop${isMobile && mobileExpanded ? ' lg-sidebar-backdrop--mobile-visible' : ''}`}
         onClick={closeMobile}
       />
 
       <aside
         ref={sidebarRef}
-        className={`lg-sidebar ${expandedClass}`}
+        className={`lg-sidebar ${expandedClass}${!isMobile ? ' lg-sidebar--desktop' : ''}`}
         aria-label="Looking Glass navigation"
+        aria-expanded={isMobile ? mobileExpanded : isExpanded}
         data-glass-surface="toolbar"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         style={{
           borderRadius: 'var(--glass-menu-radius, 24px)',
         }}
       >
+        {/* ── Mobile bottom-bar header: drag handle + wordmark ── */}
+        {isMobile && !mobileExpanded && (
+          <button
+            type="button"
+            className="lg-sidebar__handle lg-sidebar__handle--collapsed"
+            aria-label="Expand menu"
+            aria-expanded={false}
+            onClick={handleFabClick}
+          >
+            <span className="lg-sidebar__handle-bar" />
+          </button>
+        )}
+        {isMobile && mobileExpanded && (
+          <div className="lg-sidebar__header">
+            <button
+              type="button"
+              className="lg-sidebar__handle"
+              aria-label="Collapse menu"
+              aria-expanded={true}
+              onClick={closeMobile}
+            >
+              <span className="lg-sidebar__handle-bar" />
+            </button>
+            <div className="lg-sidebar__wordmark">LOOKING GLASS</div>
+            <div className="lg-sidebar__section-label">Navigate</div>
+            <input
+              type="text"
+              className="lg-sidebar__ai-input"
+              placeholder="Ask AI…"
+              aria-label="AI search"
+              onClick={(e) => { e.stopPropagation(); onSearch?.(); }}
+            />
+          </div>
+        )}
         {/* ── Navigation icons ── */}
         <nav className="lg-sidebar__nav" aria-label="Main navigation">
           {menuIcons.map((id, index) => {
