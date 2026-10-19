@@ -154,14 +154,17 @@ const SECTION_FLYOUTS = {
     sections: [
       {
         items: [
-          { id: 'library', label: 'Browse Library', Icon: FolderOpen },
+          { id: 'library',  label: 'Browse Library', Icon: FolderOpen },
+          { id: 'immich',   label: 'Immich Archive', Icon: Archive },
+          { id: 'versions', label: 'Version History', Icon: List },
+          { id: 'tokens',   label: 'Design Tokens',  Icon: Sparkle },
         ],
       },
     ],
   },
 };
 
-export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport }) {
+export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeItem, setActiveItem] = useState('canvas');
@@ -285,7 +288,10 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     else if (id === 'export')       onExport?.();
     else if (id === 'home')         onSpacesOpen?.();
     else if (id === 'settings')     setShowSettings(true);
-  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onSearch, onAddNote, onAddUrl, onExport]);
+    else if (id === 'immich')       onImmichOpen?.();
+    else if (id === 'versions')     onVersionsOpen?.();
+    else if (id === 'tokens')       onTokensOpen?.();
+  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen]);
 
   const handleFlyoutClick = useCallback((id) => {
     handleNavClick(id);

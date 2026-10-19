@@ -1,0 +1,21 @@
+/* Tokens live CSS layout */
+@media (prefers-color-scheme: light) {
+  :root {
+    --panel-bg: var(--color-bg-base);
+    --panel-fg: var(--color-text-primary);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel-bg: var(--color-bg-base);
+    --panel-fg: var(--color-text-primary);
+  }
+}
+/* Simple layout for the token preview panel */
+#token-preview-panel {
+  background: var(--panel-bg);
+  color: var(--panel-fg);
+  padding: var(--space-4);
+  max-width: 100vw;
+  overflow-y: auto;
+}
