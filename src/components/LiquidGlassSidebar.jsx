@@ -19,6 +19,7 @@ import {
   Sun,
   Moon,
   List,
+  FilmStrip,
 } from '@phosphor-icons/react';
 import { SettingsPanel } from '../ui/SettingsPanel.jsx';
 import { BookmarksPanel } from '../ui/BookmarksPanel.jsx';
@@ -43,6 +44,7 @@ const ICON_MAP = {
   bookmark: BookmarkSimple,
   url:      Globe,
   settings: GearSix,
+  scenes:   FilmStrip,
 };
 
 const ICON_LABELS = {
@@ -61,6 +63,7 @@ const ICON_LABELS = {
   bookmark: 'New Bookmark',
   url:      'Add URL',
   settings: 'Settings',
+  scenes: 'Scenes',
 };
 
 const SECTION_FLYOUTS = {
@@ -162,9 +165,20 @@ const SECTION_FLYOUTS = {
       },
     ],
   },
+  scenes: {
+    title: 'Scenes',
+    icon: FilmStrip,
+    sections: [
+      {
+        items: [
+          { id: 'scenes', label: 'Scenes Workspace', Icon: FilmStrip },
+        ],
+      },
+    ],
+  },
 };
 
-export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen }) {
+export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onScenesOpen }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeItem, setActiveItem] = useState('canvas');
@@ -270,7 +284,8 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     else if (id === 'immich')       onImmichOpen?.();
     else if (id === 'versions')     onVersionsOpen?.();
     else if (id === 'tokens')       onTokensOpen?.();
-  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen]);
+    else if (id === 'scenes')       onScenesOpen?.();
+  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onScenesOpen]);
 
   const handleFlyoutClick = useCallback((id) => {
     handleNavClick(id);

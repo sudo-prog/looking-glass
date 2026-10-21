@@ -28,6 +28,7 @@ import { OnboardingTour } from '../ui/OnboardingTour.jsx';
 import { ImmichPanel } from '../ui/ImmichPanel.jsx';
 import VersionTimeline from '../history/VersionTimeline.jsx';
 import TokenPreviewPanel from '../ui/TokenPreviewPanel.jsx';
+import ScenesWorkspace from '../ui/ScenesWorkspace.jsx';
 
 export function App() {
   const initialized = useRef(false);
@@ -102,6 +103,7 @@ export function App() {
   const [showImmich, setShowImmich] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [showTokens, setShowTokens] = useState(false);
+  const [showScenes, setShowScenes] = useState(false);
 
   // Initialize
   useEffect(() => {
@@ -635,6 +637,7 @@ export function App() {
         onImmichOpen={() => setShowImmich(true)}
         onVersionsOpen={() => setShowVersions(true)}
         onTokensOpen={() => setShowTokens(true)}
+        onScenesOpen={() => setShowScenes(true)}
       />
       <div data-main-content style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <DropZoneHandler viewport={viewport} onDrop={handleDrop}>
@@ -883,6 +886,10 @@ export function App() {
             markOnboardingSeen();
           }}
         />
+      )}
+      {/* Scenes Workspace — Phase 3, full-screen overlay */}
+      {showScenes && (
+        <ScenesWorkspace onClose={() => setShowScenes(false)} />
       )}
     </div>
   );
