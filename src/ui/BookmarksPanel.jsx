@@ -76,6 +76,9 @@ export function BookmarksPanel({ isOpen, onClose }) {
   const [importResult, setImportResult] = useState(null);
   const [twitterUrl, setTwitterUrl] = useState('');
   const fileInputRef = useRef(null);
+  const archiveInputRef = useRef(null);
+  const [githubToken, setGithubToken] = useState('');
+  const [dragId, setDragId] = useState(null);
 
   // Get all bookmark items
   const bookmarks = items.filter(
@@ -149,6 +152,105 @@ export function BookmarksPanel({ isOpen, onClose }) {
     // Reset file input
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, [addItem]);
+
+  // Import X/Twitter archive (JSON)
+  const handleArchiveImport = useCallback(async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImporting(true);
+    setImportResult(null);
+
+    try {
+      const text = await file.text();
+      const { importFromArchive } = await import('../bookmarks/importEngine.js');
+      const res = await importFromArchive(text, items);
+
+      const vp = useStore.getState().viewport;
+      const existingUrls = new Set(
+        useStore.getState().items.map(i => i.content?.url).filter(Boolean)
+      );
+
+      let imported = 0;
+      for (const entry of res.added) {
+        if (!entry.url || existingUrls.has(entry.url)) continue;
+        await addItem({
+          type: ITEM_TYPES.BOOKMARK,
+          x: (-vp.x + 200 + Math.random() * 600) / vp.scale,
+          y: (-vp.y + 200 + Math.random() * 400) / vp.scale,
+          width: 280,
+          content: {
+            title: (entry.text || 'X Bookmark').slice(0, 80),
+            url: entry.url || 'https://x.com',
+            description: entry.authorHandle ? '@' + entry.authorHandle : '',
+            image_url: (entry.photos && entry.photos[0]) || null,
+          },
+          meta: { source: 'x_archive', tags: ['x'], imported_at: Date.now() },
+        });
+        imported++;
+      }
+
+      setImportResult({
+        success: true,
+        message: `Imported ${imported} X bookmarks (${res.duplicates + res.skipped} duplicates/skipped).`,
+      });
+    } catch (err) {
+      setImportResult({ success: false, message: 'Import failed: ' + err.message });
+    }
+
+    setImporting(false);
+    if (archiveInputRef.current) archiveInputRef.current.value = '';
+  }, [addItem, items]);
+
+  // Import starred repos from GitHub
+  const handleGithubImport = useCallback(async () => {
+    const { fetchStars } = await import('../bookmarks/githubStarsImport.js');
+
+    setImporting(true);
+    setImportResult(null);
+
+    try {
+      let allStars = [];
+      for (let page = 1; page <= 3; page++) {
+        const stars = await fetchStars({ token: githubToken.trim() || undefined, page, perPage: 100 });
+        allStars = allStars.concat(stars);
+      }
+
+      const vp = useStore.getState().viewport;
+      const existingUrls = new Set(
+        useStore.getState().items.map(i => i.content?.url).filter(Boolean)
+      );
+
+      let imported = 0;
+      let dupes = 0;
+      for (const s of allStars) {
+        if (!s.url || existingUrls.has(s.url)) { dupes++; continue; }
+        await addItem({
+          type: ITEM_TYPES.BOOKMARK,
+          x: (-vp.x + 200 + Math.random() * 600) / vp.scale,
+          y: (-vp.y + 200 + Math.random() * 400) / vp.scale,
+          width: 280,
+          content: {
+            title: s.title,
+            url: s.url,
+            description: s.note || '',
+            image_url: s.thumbnail || null,
+          },
+          meta: { source: 'github_stars', tags: s.tag ? [s.tag] : [], imported_at: Date.now() },
+        });
+        imported++;
+      }
+
+      setImportResult({
+        success: true,
+        message: `Imported ${imported} GitHub stars (${dupes} duplicates).`,
+      });
+    } catch (err) {
+      setImportResult({ success: false, message: 'Import failed: ' + err.message });
+    }
+
+    setImporting(false);
+  }, [addItem, githubToken]);
 
   // Import Twitter/X bookmark URL
   const handleTwitterImport = useCallback(async () => {
@@ -337,6 +439,72 @@ export function BookmarksPanel({ isOpen, onClose }) {
               style={{ display: 'none' }}
             />
 
+            {/* X/Twitter archive import */}
+            <button
+              onClick={() => archiveInputRef.current?.click()}
+              disabled={importing}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '10px',
+                padding: '10px 14px', minHeight: '44px', borderRadius: '10px',
+                border: '1px dashed rgba(139,92,246,0.30)',
+                background: 'rgba(139,92,246,0.06)',
+                color: 'var(--text-primary)',
+                cursor: importing ? 'wait' : 'pointer',
+                fontFamily: 'var(--font-ui)', fontSize: '12px',
+                textAlign: 'left',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <Globe size={18} weight="regular" style={{ color: '#1DA1F2', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontWeight: 500 }}>X / Twitter Archive</div>
+                <div style={{ fontSize: '10px', color: 'var(--text-disabled)', marginTop: '2px' }}>
+                  Import your X/Twitter bookmarks data export
+                </div>
+              </div>
+            </button>
+            <input
+              ref={archiveInputRef}
+              type="file"
+              accept=".json,.js"
+              onChange={handleArchiveImport}
+              style={{ display: 'none' }}
+            />
+
+            {/* GitHub stars import */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <input
+                type="text"
+                value={githubToken}
+                onChange={e => setGithubToken(e.target.value)}
+                placeholder="GitHub personal access token (optional)"
+                style={{
+                  flex: 1, minWidth: 0, minHeight: '44px',
+                  background: 'rgba(255,255,255,0.03)',
+                  padding: '8px 12px', borderRadius: '10px',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)', fontSize: '12px',
+                  outline: 'none',
+                }}
+              />
+              <button
+                onClick={handleGithubImport}
+                disabled={importing}
+                style={{
+                  padding: '10px 14px', minHeight: '44px', borderRadius: '10px',
+                  border: '1px dashed rgba(139,92,246,0.30)',
+                  background: 'rgba(139,92,246,0.06)',
+                  color: 'var(--text-primary)',
+                  cursor: importing ? 'wait' : 'pointer',
+                  fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 600,
+                  letterSpacing: '0.04em',
+                }}
+              >
+                IMPORT FROM GITHUB
+              </button>
+            </div>
+
             {/* Twitter bookmark import */}
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               <div style={{
@@ -459,6 +627,21 @@ export function BookmarksPanel({ isOpen, onClose }) {
             filtered.map(bm => (
               <div
                 key={bm.id}
+                draggable
+                onDragStart={(e) => { setDragId(bm.id); e.dataTransfer.effectAllowed = 'move'; }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  if (!dragId || dragId === bm.id) return;
+                  const { reorderById } = await import('../bookmarks/dndReorder.js');
+                  const reordered = reorderById(filtered, dragId, bm.id);
+                  const matched = items.filter(i => reordered.some(r => r.id === i.id));
+                  const indexMap = new Map(reordered.map((r, idx) => [r.id, idx]));
+                  matched.sort((a, b) => (indexMap.get(a.id) || 0) - (indexMap.get(b.id) || 0));
+                  const unmatched = items.filter(i => !reordered.some(r => r.id === i.id));
+                  useStore.setState({ items: [...matched, ...unmatched] });
+                  setDragId(null);
+                }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
                   padding: '10px 12px', borderRadius: '10px',
@@ -469,6 +652,21 @@ export function BookmarksPanel({ isOpen, onClose }) {
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
+                <div
+                  draggable
+                  onDragStart={(e) => { e.stopPropagation(); setDragId(bm.id); e.dataTransfer.effectAllowed = 'move'; }}
+                  aria-label="Reorder bookmark"
+                  title="Drag to reorder"
+                  style={{
+                    width: '44px', height: '44px', borderRadius: '6px',
+                    border: 'none', background: 'transparent',
+                    color: 'var(--text-secondary)', cursor: 'grab',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Upload size={12} />
+                </div>
                 <BookmarkSimple size={14} style={{ color: '#8B5CF6', flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{
