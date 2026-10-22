@@ -1,80 +1,39 @@
-# Accessibility report
-Summary: 75 pairs – 27 PASS, 0 WARN, 48 FAIL
+# Design System A11y Contrast Report
 
-| Foreground | Background | Ratio | Required | Verdict |
-|---|---|---|---|---|
-| text-display | color-bg | 17.74 | 3 | PASS |
-| text-display | color-bg-raised | 16.37 | 3 | PASS |
-| text-display | color-bg-overlay | 15.07 | 3 | PASS |
-| text-display | color-bg-card | 18.34 | 3 | PASS |
-| text-display | canvas-bg | 17.74 | 3 | PASS |
-| color-border | color-bg | 1.19 | 4.5 | FAIL |
-| color-border | color-bg-raised | 1.19 | 4.5 | FAIL |
-| color-border | color-bg-overlay | 1.19 | 4.5 | FAIL |
-| color-border | color-bg-card | 1.20 | 4.5 | FAIL |
-| color-border | canvas-bg | 1.19 | 4.5 | FAIL |
-| color-border-active | color-bg | 1.52 | 4.5 | FAIL |
-| color-border-active | color-bg-raised | 1.51 | 4.5 | FAIL |
-| color-border-active | color-bg-overlay | 1.51 | 4.5 | FAIL |
-| color-border-active | color-bg-card | 1.52 | 4.5 | FAIL |
-| color-border-active | canvas-bg | 1.52 | 4.5 | FAIL |
-| color-border-focus | color-bg | 2.21 | 4.5 | FAIL |
-| color-border-focus | color-bg-raised | 2.20 | 4.5 | FAIL |
-| color-border-focus | color-bg-overlay | 2.18 | 4.5 | FAIL |
-| color-border-focus | color-bg-card | 2.22 | 4.5 | FAIL |
-| color-border-focus | canvas-bg | 2.21 | 4.5 | FAIL |
-| color-gray-900 | color-bg | 1.23 | 4.5 | FAIL |
-| color-gray-900 | color-bg-raised | 1.14 | 4.5 | FAIL |
-| color-gray-900 | color-bg-overlay | 1.05 | 4.5 | FAIL |
-| color-gray-900 | color-bg-card | 1.28 | 4.5 | FAIL |
-| color-gray-900 | canvas-bg | 1.23 | 4.5 | FAIL |
-| color-gray-800 | color-bg | 1.59 | 4.5 | FAIL |
-| color-gray-800 | color-bg-raised | 1.46 | 4.5 | FAIL |
-| color-gray-800 | color-bg-overlay | 1.35 | 4.5 | FAIL |
-| color-gray-800 | color-bg-card | 1.64 | 4.5 | FAIL |
-| color-gray-800 | canvas-bg | 1.59 | 4.5 | FAIL |
-| color-gray-600 | color-bg | 3.20 | 4.5 | FAIL |
-| color-gray-600 | color-bg-raised | 2.95 | 4.5 | FAIL |
-| color-gray-600 | color-bg-overlay | 2.72 | 4.5 | FAIL |
-| color-gray-600 | color-bg-card | 3.30 | 4.5 | FAIL |
-| color-gray-600 | canvas-bg | 3.20 | 4.5 | FAIL |
-| color-gray-400 | color-bg | 6.60 | 4.5 | PASS |
-| color-gray-400 | color-bg-raised | 6.09 | 4.5 | PASS |
-| color-gray-400 | color-bg-overlay | 5.61 | 4.5 | PASS |
-| color-gray-400 | color-bg-card | 6.83 | 4.5 | PASS |
-| color-gray-400 | canvas-bg | 6.60 | 4.5 | PASS |
-| color-gray-200 | color-bg | 12.62 | 4.5 | PASS |
-| color-gray-200 | color-bg-raised | 11.65 | 4.5 | PASS |
-| color-gray-200 | color-bg-overlay | 10.72 | 4.5 | PASS |
-| color-gray-200 | color-bg-card | 13.05 | 4.5 | PASS |
-| color-gray-200 | canvas-bg | 12.62 | 4.5 | PASS |
-| text-primary | color-bg | 15.87 | 4.5 | PASS |
-| text-primary | color-bg-raised | 14.65 | 4.5 | PASS |
-| text-primary | color-bg-overlay | 13.49 | 4.5 | PASS |
-| text-primary | color-bg-card | 16.41 | 4.5 | PASS |
-| text-primary | canvas-bg | 15.87 | 4.5 | PASS |
-| text-secondary | color-bg | 5.15 | 4.5 | PASS |
-| text-secondary | color-bg-raised | 4.75 | 4.5 | PASS |
-| text-secondary | color-bg-overlay | 4.37 | 4.5 | FAIL |
-| text-secondary | color-bg-card | 5.32 | 4.5 | PASS |
-| text-secondary | canvas-bg | 5.15 | 4.5 | PASS |
-| text-disabled | color-bg | 2.07 | 4.5 | FAIL |
-| text-disabled | color-bg-raised | 1.91 | 4.5 | FAIL |
-| text-disabled | color-bg-overlay | 1.76 | 4.5 | FAIL |
-| text-disabled | color-bg-card | 2.14 | 4.5 | FAIL |
-| text-disabled | canvas-bg | 2.07 | 4.5 | FAIL |
-| color-accent | color-bg | 4.65 | 4.5 | PASS |
-| color-accent | color-bg-raised | 4.29 | 4.5 | FAIL |
-| color-accent | color-bg-overlay | 3.95 | 4.5 | FAIL |
-| color-accent | color-bg-card | 4.80 | 4.5 | PASS |
-| color-accent | canvas-bg | 4.65 | 4.5 | PASS |
-| color-success | color-bg | 2.95 | 4.5 | FAIL |
-| color-success | color-bg-raised | 2.73 | 4.5 | FAIL |
-| color-success | color-bg-overlay | 2.51 | 4.5 | FAIL |
-| color-success | color-bg-card | 3.05 | 4.5 | FAIL |
-| color-success | canvas-bg | 2.95 | 4.5 | FAIL |
-| color-warning | color-bg | 2.85 | 4.5 | FAIL |
-| color-warning | color-bg-raised | 2.63 | 4.5 | FAIL |
-| color-warning | color-bg-overlay | 2.43 | 4.5 | FAIL |
-| color-warning | color-bg-card | 2.95 | 4.5 | FAIL |
-| color-warning | canvas-bg | 2.85 | 4.5 | FAIL |
+Generated: 2026-10-22T16:13:44.595Z
+
+WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AAA large 4.5:1
+
+| Metric | Value |
+|---|---|
+| Total pairs | 6 |
+| Passed | 4 |
+| Failed | 2 |
+
+## Dark theme
+
+| Token pair | Foreground | Background | Ratio | WCAG | Pass/Fail |
+|---|---|---|---|---|---|
+
+**Dark theme totals: 0 pairs — 0 pass, 0 fail**
+
+## Light theme
+
+| Token pair | Foreground | Background | Ratio | WCAG | Pass/Fail |
+|---|---|---|---|---|---|
+
+**Light theme totals: 0 pairs — 0 pass, 0 fail**
+
+## themeConfig.js runtime defaults
+
+| Token pair | Foreground | Background | Ratio | WCAG | Pass/Fail |
+|---|---|---|---|---|---|
+| text-primary (config) / canvas-bg (config default dark) | #F5F5F5 | #0A0A0A | 18.16 | AAA (3) | PASS |
+| text-primary (config) / color-bg (config default dark) | #F5F5F5 | #0A0A0A | 18.16 | AAA (3) | PASS |
+| text-secondary (config) / canvas-bg (config default dark) | #999999 | #0A0A0A | 6.95 | AAA (3) | PASS |
+| text-secondary (config) / color-bg (config default dark) | #999999 | #0A0A0A | 6.95 | AAA (3) | PASS |
+| accent (config) / canvas-bg (config default dark) | #D71921 | #0A0A0A | 3.82 | 4.5 | FAIL |
+| accent (config) / color-bg (config default dark) | #D71921 | #0A0A0A | 3.82 | 4.5 | FAIL |
+
+**themeConfig.js runtime defaults totals: 6 pairs — 4 pass, 2 fail**
+
