@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ZoomManager } from '../../src/canvas/ZoomManager.js';
 
 // Mock engine for testing
@@ -5,9 +6,9 @@ const createMockEngine = () => {
   return {
     state: { scale: 1 },
     viewport: { clientWidth: 800, clientHeight: 600 },
-    zoomTo: jest.fn(),
-    panTo: jest.fn(),
-    fitToContent: jest.fn()
+    zoomTo: vi.fn(),
+    panTo: vi.fn(),
+    fitToContent: vi.fn()
   };
 };
 

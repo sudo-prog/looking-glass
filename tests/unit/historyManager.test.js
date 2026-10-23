@@ -38,12 +38,12 @@ describe('HistoryManager', () => {
   });
 
   test('should return null when trying to undo from empty stack', () => {
-    expect(historyManager.canUndo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeFalsy();
     expect(historyManager.undo()).toBeNull();
   });
 
   test('should return null when trying to redo from empty stack', () => {
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canRedo()).toBeFalsy();
     expect(historyManager.redo()).toBeNull();
   });
 
@@ -54,19 +54,19 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
     expect(redoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should correctly undo and redo DeleteItemCommand', () => {
@@ -76,19 +76,19 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
     expect(redoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should correctly undo and redo MoveItemCommand', () => {
@@ -98,16 +98,16 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ 
       command, 
       result: { x: 0, y: 0 } 
     });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
@@ -115,8 +115,8 @@ describe('HistoryManager', () => {
       command, 
       result: { x: 100, y: 200 } 
     });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should correctly undo and redo UpdateItemCommand', () => {
@@ -128,16 +128,16 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ 
       command, 
       result: oldData 
     });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
@@ -145,8 +145,8 @@ describe('HistoryManager', () => {
       command, 
       result: newData 
     });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should correctly undo GroupCommand', () => {
@@ -160,8 +160,8 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ 
@@ -171,14 +171,14 @@ describe('HistoryManager', () => {
         childIds: ['child-1', 'child-2']
       } 
     });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
     expect(redoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should correctly undo StackCommand', () => {
@@ -192,8 +192,8 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ 
@@ -203,14 +203,14 @@ describe('HistoryManager', () => {
         restoredItems: sourceItems
       } 
     });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
     expect(redoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should correctly undo FolderCommand', () => {
@@ -224,8 +224,8 @@ describe('HistoryManager', () => {
     historyManager.push(command);
     
     // Should be able to undo
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
     
     const undoResult = historyManager.undo();
     expect(undoResult).toEqual({ 
@@ -235,14 +235,14 @@ describe('HistoryManager', () => {
         restoredItems: sourceItems
       } 
     });
-    expect(historyManager.canUndo()).toBeFalse();
-    expect(historyManager.canRedo()).toBeTrue();
+    expect(historyManager.canUndo()).toBeFalsy();
+    expect(historyManager.canRedo()).toBeTruthy();
     
     // Should be able to redo
     const redoResult = historyManager.redo();
     expect(redoResult).toEqual({ command, result: null });
-    expect(historyManager.canUndo()).toBeTrue();
-    expect(historyManager.canRedo()).toBeFalse();
+    expect(historyManager.canUndo()).toBeTruthy();
+    expect(historyManager.canRedo()).toBeFalsy();
   });
 
   test('should get correct counts', () => {

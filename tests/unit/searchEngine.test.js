@@ -110,16 +110,16 @@ describe('SearchEngine', () => {
     expect(result.count).toBe(1);
     expect(result.results.length).toBe(1);
     expect(result.results[0].item.id).toBe('1');
-    expect(result.ids.has('1')).toBeTrue();
-    expect(result.ids.has('2')).toBeFalse();
+    expect(result.ids.has('1')).toBeTruthy();
+    expect(result.ids.has('2')).toBeFalsy();
     
     // Search for "another" - should match second item
     const result2 = searchEngine.search('another');
     expect(result2.count).toBe(1);
     expect(result2.results.length).toBe(1);
     expect(result2.results[0].item.id).toBe('2');
-    expect(result2.ids.has('2')).toBeTrue();
-    expect(result2.ids.has('1')).toBeFalse();
+    expect(result2.ids.has('2')).toBeTruthy();
+    expect(result2.ids.has('1')).toBeFalsy();
   });
 
   test('should return empty results for non-matching query', () => {
@@ -167,8 +167,8 @@ describe('SearchEngine', () => {
     searchEngine.index(items);
     searchEngine.search('test');
     
-    expect(searchEngine.isMatch('1')).toBeTrue();
-    expect(searchEngine.isMatch('2')).toBeFalse(); // non-existent item
+    expect(searchEngine.isMatch('1')).toBeTruthy();
+    expect(searchEngine.isMatch('2')).toBeFalsy(); // non-existent item
   });
 
   test('isMatch should return true when no query', () => {
@@ -191,8 +191,8 @@ describe('SearchEngine', () => {
     searchEngine.index(items);
     // No search performed
     
-    expect(searchEngine.isMatch('1')).toBeTrue();
-    expect(searchEngine.isMatch('2')).toBeTrue(); // Should return true when no query
+    expect(searchEngine.isMatch('1')).toBeTruthy();
+    expect(searchEngine.isMatch('2')).toBeTruthy(); // Should return true when no query
   });
 
   test('clear should reset search state', () => {
