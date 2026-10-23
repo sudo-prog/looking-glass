@@ -65,7 +65,9 @@ export const useStore = create((set, get) => ({
       await idbStore.upsertItem({ ...item, canvas_id: cid });
     }
     const items = await idbStore.exportCanvas(cid);
-    set({ items: [...(items || []), ...DEMO_ITEMS] });
+    // Persisted items already include the demo items written above; re-appending
+    // DEMO_ITEMS would duplicate every id and break React's key identity.
+    set({ items: items || [] });
   },
 
   hasSeenOnboarding: localStorage.getItem('lg_onboarding_seen') === 'true',
