@@ -48,7 +48,7 @@ export const THEME_DEFAULTS = {
   removedIcons: [],
   allIconIds: [
     'canvas', 'search', 'library', 'spaces', 'tags', 'saved',
-    'starred', 'archive', 'home', 'export', 'note', 'bookmark', 'url', 'settings',
+    'starred', 'archive', 'home', 'export', 'note', 'bookmark', 'url', 'settings', 'plugins',
   ],
 };
 

@@ -9,6 +9,7 @@ import { toggleTheme, isDark } from '../utils/theme';
 import { loadAIConfig, saveAIConfig, getProviderDef, resolveEndpoint, testConnection } from '../utils/aiConfig.js';
 import { loadThemeConfig, saveThemeConfig, applyThemeConfig, THEME_DEFAULTS, getThicknessRadius } from '../utils/themeConfig.js';
 import { loadSoundConfig, saveSoundConfig, previewSound, warmAudio, SOUND_DEFAULTS } from '../utils/microSounds.js';
+import * as PluginRegistry from '../plugins/PluginRegistry.js';
 
 const ICON_POOL = [
   { id: 'canvas',   label: 'Canvas',   icon: '◈' },
@@ -24,6 +25,7 @@ const ICON_POOL = [
   { id: 'note',     label: 'New Note', icon: '✎' },
   { id: 'bookmark', label: 'New Bookmark', icon: '✦' },
   { id: 'url',      label: 'Add URL',  icon: '◎' },
+  { id: 'plugins',  label: 'Plugins', icon: '⧉' },
 ];
 
 export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
@@ -77,6 +79,7 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
   const [menuIcons, setMenuIcons] = useState([]);
   const [removedIcons, setRemovedIcons] = useState([]);
   const [draggingPoolId, setDraggingPoolId] = useState(null);
+  const [pluginRefresh, setPluginRefresh] = useState(0);
 
   // ── Micro-sounds state (opt-in, persisted separately from theme) ──
   const [soundEnabled, setSoundEnabled] = useState(SOUND_DEFAULTS.enabled);
@@ -348,6 +351,7 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
           <button style={{ ...tabBtn('icons', 'Icons', Eye), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('icons')}><Eye size={10} /><span>Icons</span></button>
           <button style={{ ...tabBtn('ai', 'AI', Sparkle), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('ai')}><Sparkle size={10} /><span>AI</span></button>
           <button style={{ ...tabBtn('data', 'Data', Download), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('data')}><Download size={10} /><span>Data</span></button>
+          <button style={{ ...tabBtn('plugins', 'Plugins', Sparkle), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('plugins')}><Sparkle size={10} /><span>Plugins</span></button>
         </div>
 
         {/* Content */}
@@ -679,6 +683,45 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
             <SettingsSection title="DATA">
               <button onClick={handleExportAll} style={actBtnStyle}><Download size={14} /> Export All Data</button>
               <button onClick={handleClearData} style={{ ...actBtnStyle, color: '#ef4444' }}><Trash size={14} /> Clear All Data</button>
+            </SettingsSection>
+          )}
+          {activeTab === 'plugins' && (
+            <SettingsSection title="PLUGINS">
+              {(() => {
+                const allPlugins = PluginRegistry.list();
+                if (allPlugins.length === 0) {
+                  return (
+                    <div style={{ fontSize: '10px', color: 'var(--text-disabled)', padding: '8px 0' }}>
+                      No plugins installed.
+                    </div>
+                  );
+                }
+                return allPlugins.map((pkg) => {
+                  const plugin = PluginRegistry.get(pkg.id);
+                  const isEnabled = plugin && plugin.enabled;
+                  return (
+                    <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={sLabel}>{pkg.name}</span>
+                        <span style={{ fontSize: '9px', color: 'var(--text-disabled)' }}>{pkg.version}</span>
+                      </div>
+                      <button
+                        aria-pressed={isEnabled}
+                        onClick={() => {
+                          if (isEnabled) { PluginRegistry.disable(pkg.id); } else { PluginRegistry.enable(pkg.id); }
+                          setPluginRefresh(k => k + 1);
+                        }}
+                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', borderRadius: '22px', border: 'none',
+                          background: isEnabled ? 'var(--color-accent, #8B5CF6)' : 'rgba(255,255,255,0.10)',
+                          cursor: 'pointer', position: 'relative', transition: 'background 0.15s' }}
+                      >
+                        <span style={{ position: 'absolute', top: '13px', left: isEnabled ? '22px' : '4px',
+                          width: '18px', height: '18px', borderRadius: '50%', background: '#fff', transition: 'left 0.15s' }} />
+                      </button>
+                    </div>
+                  );
+                });
+              })()}
             </SettingsSection>
           )}
         </div>
