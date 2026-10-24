@@ -1,7 +1,8 @@
 /**
  * LOOKING GLASS — Bookmarks Panel
  * Displays saved bookmarks and provides Import Bookmarks feature.
- * Import sources: Twitter/X bookmarks (via URL), Browser bookmarks (HTML export).
+ * Import sources: Twitter/X bookmarks (via URL), Browser bookmarks (HTML export),
+ * GitHub stars (token fetch or JSON/HTML blob), X/Twitter data archive.
  */
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
@@ -15,9 +16,18 @@ import {
   MagnifyingGlass,
   Globe,
   FolderOpen,
+  GithubLogo,
+  XLogo,
+  FileText,
+  Upload as UploadIcon,
+  DotsNine,
 } from '@phosphor-icons/react';
 import { useStore } from '../store/useStore.js';
 import { ITEM_TYPES } from '../data/schema.js';
+import { fetchStars } from '../bookmarks/githubStarsImport.js';
+import { parseXArchive } from '../bookmarks/xArchiveParser.js';
+import { dedupeByUrl } from '../bookmarks/bookmarkDedupe.js';
+import { reorderById, isValidDrop } from '../bookmarks/dndReorder.js';
 
 /**
  * Parse Netscape Bookmark File Format (browser bookmark HTML export).
@@ -75,7 +85,14 @@ export function BookmarksPanel({ isOpen, onClose }) {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [twitterUrl, setTwitterUrl] = useState('');
+  const [githubToken, setGithubToken] = useState('');
+  const [githubUsername, setGithubUsername] = useState('');
+  const [githubBlobRaw, setGithubBlobRaw] = useState('');
+  const [xArchiveRaw, setXArchiveRaw] = useState('');
   const fileInputRef = useRef(null);
+  const xFileInputRef = useRef(null);
+  const bookmarksRef = useRef([]);
+  const [reorderKey, setReorderKey] = useState(0);
 
   // Get all bookmark items
   const bookmarks = items.filter(
@@ -89,6 +106,49 @@ export function BookmarksPanel({ isOpen, onClose }) {
         (b.content?.url || '').toLowerCase().includes(searchQuery.toLowerCase())
       )
     : bookmarks;
+
+  // Keep a ref of the currently-rendered (filtered) bookmarks for reorder.
+  bookmarksRef.current = filtered;
+
+  // Helper: append bookmark cards (mapped to the existing card shape) via
+  // bookmarkDedupe.js so re-importing the same URL does not duplicate cards.
+  const addBookmarkCards = useCallback(async (cards, sourceLabel) => {
+    const { unique, duplicates } = dedupeByUrl(cards);
+    const existingUrls = new Set(
+      useStore.getState().items.map(i => i.content?.url).filter(Boolean)
+    );
+    const vp = useStore.getState().viewport;
+    let imported = 0;
+    for (const card of unique) {
+      if (existingUrls.has(card.url)) {
+        continue;
+      }
+      await addItem({
+        type: ITEM_TYPES.BOOKMARK,
+        x: (-vp.x + 200 + Math.random() * 600) / vp.scale,
+        y: (-vp.y + 200 + Math.random() * 400) / vp.scale,
+        width: 280,
+        content: {
+          title: card.title,
+          url: card.url,
+          description: card.description || '',
+          image_url: card.thumbnail || null,
+        },
+        meta: {
+          source: sourceLabel,
+          tags: card.tags || card.tag ? [card.tag].filter(Boolean) : [],
+          imported_at: Date.now(),
+        },
+      });
+      imported++;
+    }
+    // Count skipped as both in-batch duplicates and pre-existing URLs
+    const skipped = duplicates.length + (unique.length - imported);
+    setImportResult({
+      success: true,
+      message: `Imported ${imported} · ${skipped} duplicates`,
+    });
+  }, [addItem]);
 
   // Import from browser HTML file
   const handleBrowserImport = useCallback(async (e) => {
@@ -218,6 +278,130 @@ export function BookmarksPanel({ isOpen, onClose }) {
   // Delete a bookmark
   const handleDelete = useCallback(async (id) => {
     await useStore.getState().deleteItem(id);
+  }, []);
+
+  // Import from GitHub stars — fetch path using a personal access token.
+  // The token lives ONLY in component state; it is never written to git,
+  // localStorage, or a file. Only the username is persisted to localStorage.
+  const handleGithubFetchImport = useCallback(async () => {
+    if (!githubToken.trim()) {
+      setImportResult({ success: false, message: 'Please enter a GitHub personal access token.' });
+      return;
+    }
+    setImporting(true);
+    setImportResult(null);
+    try {
+      if (githubUsername.trim()) {
+        localStorage.setItem('lg_github_username', githubUsername.trim());
+      }
+      let page = 1;
+      let all = [];
+      const perPage = 100;
+      for (;;) {
+        const batch = await fetchStars({ token: githubToken, page, perPage });
+        if (!batch || batch.length === 0) break;
+        all = all.concat(batch);
+        if (batch.length < perPage) break;
+        page += 1;
+      }
+      if (all.length === 0) {
+        setImportResult({ success: false, message: 'No starred repositories found for this token.' });
+        return;
+      }
+      await addBookmarkCards(all, 'github_import');
+    } catch (err) {
+      const msg = err.message || '';
+      if (/401|Bad credentials|invalid/i.test(msg)) {
+        setImportResult({ success: false, message: 'Invalid GitHub token (401). Check your personal access token and permissions.' });
+      } else {
+        setImportResult({ success: false, message: `Import failed: ${msg}` });
+      }
+    }
+    setImporting(false);
+    setGithubToken('');
+  }, [githubToken, githubUsername, addBookmarkCards]);
+
+  // Import from GitHub stars — blob path (pasted/exported JSON or HTML).
+  const handleGithubBlobImport = useCallback(async (raw) => {
+    if (!raw || !raw.trim()) return;
+    setImporting(true);
+    setImportResult(null);
+    try {
+      let parsed = [];
+      const trimmed = raw.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const json = JSON.parse(trimmed);
+        const arr = Array.isArray(json) ? json : (json.items || json.repositories || []);
+        parsed = arr.map(s => ({
+          title: s.full_name || s.name || s.repo || s.html_url || 'repo',
+          url: s.html_url || s.url || '',
+          description: s.description || '',
+          thumbnail: s.owner?.avatar_url || null,
+          tag: s.language || null,
+        }));
+      } else {
+        // HTML blob of starred repos (Netscape-style) — reuse browser parser helpers
+        const parsedHtml = parseBrowserBookmarksHTML(trimmed);
+        parsed = parsedHtml.map(b => ({
+          title: b.title,
+          url: b.url,
+          description: b.description || '',
+          thumbnail: b.thumbnail || null,
+          tag: b.tag || null,
+        }));
+      }
+      if (parsed.length === 0) {
+        setImportResult({ success: false, message: 'No GitHub stars found in the pasted data.' });
+        return;
+      }
+      await addBookmarkCards(parsed, 'github_import');
+    } catch (err) {
+      setImportResult({ success: false, message: `Import failed: ${err.message}` });
+    }
+    setImporting(false);
+  }, [addBookmarkCards]);
+
+  // Import from X/Twitter data archive (bookmarks.js or bookmarks.json).
+  const handleXArchiveImport = useCallback(async (e) => {
+    const file = e?.target?.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const text = await file.text();
+      const { items: parsed, skipped } = parseXArchive(text);
+      if (parsed.length === 0) {
+        setImportResult({ success: false, message: `No bookmarks found in archive (${skipped} skipped).` });
+        return;
+      }
+      const cards = parsed.map(p => ({
+        title: p.text || (p.authorName ? `@${p.authorHandle}` : 'X bookmark'),
+        url: p.url || `https://twitter.com/status/${p.id}`,
+        description: p.text || '',
+        thumbnail: (p.photos || [])[0] || null,
+        tag: null,
+      }));
+      await addBookmarkCards(cards, 'x_archive_import');
+    } catch (err) {
+      setImportResult({ success: false, message: `Import failed: ${err.message}` });
+    }
+    setImporting(false);
+    if (xFileInputRef.current) xFileInputRef.current.value = '';
+  }, [addBookmarkCards]);
+
+  // Drag-and-drop reorder of bookmark cards using dndReorder.js.
+  // Persists the new order via useStore.updateItem (writes to IndexedDB via
+  // idbStore.upsertItem). The store exposes no bulk-reorder action, so each
+  // card's new position is persisted as meta.sort_order through the existing
+  // updateItem action. A store-level bulk action would be cleaner but the store
+  // is orchestrator-owned — NOT modified here.
+  const handleReorder = useCallback(async (fromId, toId) => {
+    if (!isValidDrop(bookmarksRef.current, fromId, toId)) return;
+    const reordered = reorderById(bookmarksRef.current, fromId, toId);
+    for (let i = 0; i < reordered.length; i++) {
+      await useStore.getState().updateItem(reordered[i].id, { meta: { sort_order: i } });
+    }
+    setReorderKey(k => k + 1);
   }, []);
 
   if (!isOpen) return null;
@@ -377,6 +561,139 @@ export function BookmarksPanel({ isOpen, onClose }) {
               </button>
             </div>
 
+            {/* Import from GitHub */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap',
+              }}>
+                <GithubLogo size={16} weight="regular" style={{ color: '#8B5CF6', flexShrink: 0 }} />
+                <label
+                  htmlFor="lg-github-token"
+                  style={{
+                    fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 600,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  GitHub token
+                </label>
+              </div>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap',
+              }}>
+                <input
+                  id="lg-github-token"
+                  type="password"
+                  value={githubToken}
+                  onChange={e => setGithubToken(e.target.value)}
+                  placeholder="ghp_..."
+                  onKeyDown={e => e.key === 'Enter' && handleGithubFetchImport()}
+                  disabled={importing}
+                  style={{
+                    flex: 1, minWidth: 0, minHeight: '44px', border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'rgba(255,255,255,0.03)', borderRadius: '10px',
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)', fontSize: '12px', padding: '8px 12px',
+                    outline: 'none',
+                  }}
+                />
+                <input
+                  type="text"
+                  value={githubUsername}
+                  onChange={e => setGithubUsername(e.target.value)}
+                  placeholder="username (optional)"
+                  disabled={importing || !githubToken.trim()}
+                  style={{
+                    flex: 1, minWidth: 0, minHeight: '44px', border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'rgba(255,255,255,0.03)', borderRadius: '10px',
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-ui)', fontSize: '12px', padding: '8px 12px',
+                    outline: 'none',
+                  }}
+                />
+                <button
+                  onClick={handleGithubFetchImport}
+                  disabled={importing || !githubToken.trim()}
+                  aria-label="Import from GitHub"
+                  style={{
+                    minWidth: '44px', minHeight: '44px', width: '44px', borderRadius: '10px',
+                    border: 'none',
+                    background: githubToken.trim() ? '#238636' : 'rgba(255,255,255,0.06)',
+                    color: githubToken.trim() ? '#fff' : 'var(--text-disabled)',
+                    cursor: githubToken.trim() ? 'pointer' : 'default',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
+                >
+                  <GithubLogo size={18} />
+                </button>
+              </div>
+              <div style={{
+                fontFamily: 'var(--font-ui)', fontSize: '10px', color: 'var(--text-disabled)',
+              }}>
+                Paste exported JSON/HTML below instead of using a token.
+              </div>
+              <textarea
+                value={githubBlobRaw}
+                onChange={e => setGithubBlobRaw(e.target.value)}
+                placeholder="Pasted GitHub stars JSON or HTML"
+                disabled={importing}
+                rows={3}
+                style={{
+                  width: '100%', minHeight: '44px', border: '1px solid rgba(255,255,255,0.08)',
+                  background: 'rgba(255,255,255,0.03)', borderRadius: '10px',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-ui)', fontSize: '11px', padding: '8px 12px',
+                  outline: 'none', resize: 'vertical', boxSizing: 'border-box',
+                }}
+              />
+              <button
+                onClick={() => handleGithubBlobImport(githubBlobRaw)}
+                disabled={importing || !githubBlobRaw.trim()}
+                style={{
+                  padding: '10px 14px', minHeight: '44px', borderRadius: '10px',
+                  border: 'none',
+                  background: githubBlobRaw.trim() ? 'var(--color-accent, #8B5CF6)' : 'rgba(255,255,255,0.06)',
+                  color: githubBlobRaw.trim() ? '#fff' : 'var(--text-disabled)',
+                  cursor: githubBlobRaw.trim() ? 'pointer' : 'default',
+                  fontFamily: 'var(--font-ui)', fontSize: '11px', fontWeight: 600,
+                }}
+              >
+                Import from GitHub
+              </button>
+            </div>
+
+            {/* Import X archive */}
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <input
+                ref={xFileInputRef}
+                type="file"
+                accept=".js,.json,.txt"
+                onChange={handleXArchiveImport}
+                style={{ display: 'none' }}
+              />
+              <button
+                onClick={() => xFileInputRef.current?.click()}
+                disabled={importing}
+                style={{
+                  flex: 1, display: 'flex', alignItems: 'center', gap: '10px',
+                  padding: '10px 14px', minHeight: '44px', borderRadius: '10px',
+                  border: '1px dashed rgba(139,92,246,0.30)',
+                  background: 'rgba(139,92,246,0.06)',
+                  color: 'var(--text-primary)',
+                  cursor: importing ? 'wait' : 'pointer',
+                  fontFamily: 'var(--font-ui)', fontSize: '12px',
+                  textAlign: 'left',
+                }}
+              >
+                <XLogo size={18} weight="regular" style={{ color: '#1DA1F2', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontWeight: 500 }}>Import X archive</div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-disabled)', marginTop: '2px' }}>
+                    Choose export file (bookmarks.js or bookmarks.json)
+                  </div>
+                </div>
+              </button>
+            </div>
+
             {/* Import result message */}
             {importResult && (
               <div style={{
@@ -459,16 +776,44 @@ export function BookmarksPanel({ isOpen, onClose }) {
             filtered.map(bm => (
               <div
                 key={bm.id}
+                data-bookmark-id={bm.id}
+                data-reorder-key={reorderKey}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
                   padding: '10px 12px', borderRadius: '10px',
                   marginBottom: '4px',
                   transition: 'background 0.1s ease',
-                  cursor: 'default',
+                  cursor: 'grab',
                 }}
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                onPointerDown={e => {
+                  if (e.button !== 0) return;
+                  e.currentTarget.dataset.dragFrom = bm.id;
+                }}
+                onPointerUp={e => {
+                  const from = e.currentTarget.dataset.dragFrom;
+                  const to = bm.id;
+                  delete e.currentTarget.dataset.dragFrom;
+                  if (from && to && from !== to) {
+                    void handleReorder(from, to);
+                  }
+                }}
               >
+                <div
+                  aria-label="Drag to reorder"
+                  title="Drag to reorder"
+                  style={{
+                    flexShrink: 0,
+                    minWidth: '44px', width: '44px', height: '44px', borderRadius: '8px',
+                    border: '1px dashed rgba(255,255,255,0.08)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    cursor: 'grab', color: 'var(--text-disabled)',
+                    touchAction: 'none',
+                  }}
+                >
+                  <DotsNine size={16} weight="regular" />
+                </div>
                 <BookmarkSimple size={14} style={{ color: '#8B5CF6', flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{
