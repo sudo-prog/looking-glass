@@ -9,6 +9,7 @@ import { toggleTheme, isDark } from '../utils/theme';
 import { loadAIConfig, saveAIConfig, getProviderDef, resolveEndpoint, testConnection } from '../utils/aiConfig.js';
 import { loadThemeConfig, saveThemeConfig, applyThemeConfig, THEME_DEFAULTS, getThicknessRadius } from '../utils/themeConfig.js';
 import { loadSoundConfig, saveSoundConfig, previewSound, warmAudio, SOUND_DEFAULTS } from '../utils/microSounds.js';
+import { initSync, startSync, stopSync, getSyncStatus, getSyncEngine } from '../lib/sync/SyncController.js';
 
 const ICON_POOL = [
   { id: 'canvas',   label: 'Canvas',   icon: '◈' },
@@ -24,6 +25,7 @@ const ICON_POOL = [
   { id: 'note',     label: 'New Note', icon: '✎' },
   { id: 'bookmark', label: 'New Bookmark', icon: '✦' },
   { id: 'url',      label: 'Add URL',  icon: '◎' },
+  { id: 'sync',     label: 'Cloud Sync', icon: '⇅' },
 ];
 
 export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
@@ -36,6 +38,8 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
   const [testStatus, setTestStatus] = useState('idle'); // 'idle' | 'pending' | 'ok' | 'error'
   const [testResult, setTestResult] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [syncEnabled, setSyncEnabled] = useState(false);
+  const [syncStatus, setSyncStatus] = useState(getSyncStatus());
   const [activeTab, setActiveTab] = useState('theme');
 
   // ── Theme state — glass ──
@@ -272,6 +276,82 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
     onClose();
   }, [onClose]);
 
+  // ── Cloud Sync handlers ──
+  // Lazy init pulls local state from the IndexedDB store and hands the
+  // engine an applyRemoteState implementation.  The SyncController itself
+  // never imports supabaseClient.js or syncEngine.js at module top level.
+  const handleEnableSync = useCallback(async () => {
+    setSyncStatus(getSyncStatus());
+    try {
+      // Check Supabase config before touching the engine.
+      // supabaseClient.js reads import.meta.env inside initSupabaseClient();
+      // we lazy-import to stay import-safe in a bare Node ESM context.
+      const isConfigured = await (async () => {
+        try {
+          const mod = await import('../lib/sync/supabaseClient.js');
+          mod.initSupabaseClient();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      })();
+
+      if (!isConfigured) {
+        setSyncStatus({ syncing: false, lastSync: null, error: 'Cloud sync is not configured', offlineChanges: 0 });
+        return;
+      }
+
+      await initSync({
+        getLocalState: async () => {
+          const { store } = await import('../data/store.js');
+          const canvases = await store.listCanvases();
+          const items = [];
+          for (const c of canvases) {
+            const canvasItems = await store.exportCanvas(c.id);
+            items.push(...canvasItems);
+          }
+          return { canvases, items };
+        },
+        applyRemoteState: async (state) => {
+          const { store } = await import('../data/store.js');
+          for (const canvas of (state.canvases || [])) {
+            await store.saveCanvas(canvas);
+          }
+          for (const item of (state.items || [])) {
+            await store.upsertItem(item);
+          }
+        },
+      });
+      setSyncEnabled(true);
+      setSyncStatus(getSyncStatus());
+      await startSync();
+      setSyncStatus(getSyncStatus());
+    } catch (err) {
+      const msg = err?.message || String(err);
+      setSyncStatus({ syncing: false, lastSync: null, error: msg, offlineChanges: 0 });
+    }
+  }, []);
+
+  const handleSyncNow = useCallback(async () => {
+    const engine = getSyncEngine();
+    if (!engine) {
+      setSyncStatus({ syncing: false, lastSync: null, error: 'Sync not initialised', offlineChanges: 0 });
+      return;
+    }
+    setSyncStatus(getSyncStatus());
+    try {
+      await engine.startSync();
+    } catch (err) {
+      setSyncStatus(getSyncStatus());
+    }
+  }, []);
+
+  const handleDisconnect = useCallback(() => {
+    stopSync();
+    setSyncEnabled(false);
+    setSyncStatus(getSyncStatus());
+  }, []);
+
   // ── Icon drag/drop ──
   const handlePoolDrop = useCallback((e) => {
     e.preventDefault();
@@ -348,6 +428,7 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
           <button style={{ ...tabBtn('icons', 'Icons', Eye), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('icons')}><Eye size={10} /><span>Icons</span></button>
           <button style={{ ...tabBtn('ai', 'AI', Sparkle), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('ai')}><Sparkle size={10} /><span>AI</span></button>
           <button style={{ ...tabBtn('data', 'Data', Download), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('data')}><Download size={10} /><span>Data</span></button>
+          <button style={{ ...tabBtn('sync', 'Sync', Upload), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('sync')}><Upload size={10} /><span>Sync</span></button>
         </div>
 
         {/* Content */}
@@ -679,6 +760,67 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
             <SettingsSection title="DATA">
               <button onClick={handleExportAll} style={actBtnStyle}><Download size={14} /> Export All Data</button>
               <button onClick={handleClearData} style={{ ...actBtnStyle, color: '#ef4444' }}><Trash size={14} /> Clear All Data</button>
+            </SettingsSection>
+          )}
+
+          {activeTab === 'sync' && (
+            <SettingsSection title="CLOUD SYNC">
+              {syncStatus.error && !syncStatus.syncing ? (
+                syncStatus.error === 'Cloud sync is not configured' ? (
+                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--color-border)' }}>
+                    Cloud sync is not configured
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '11px', color: '#ef4444', padding: '6px 10px', borderRadius: '8px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                    Sync failed — {syncStatus.error}
+                  </div>
+                )
+              ) : syncStatus.syncing ? (
+                <div style={{ fontSize: '11px', color: '#3b82f6', padding: '6px 10px', borderRadius: '8px', background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)' }}>
+                  Syncing…
+                </div>
+              ) : syncStatus.lastSync ? (
+                <div style={{ fontSize: '11px', color: '#22c55e', padding: '6px 10px', borderRadius: '8px', background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)' }}>
+                  Synced {new Date(syncStatus.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              ) : (
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '6px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--color-border)' }}>
+                  Local only
+                </div>
+              )}
+
+              {syncStatus.offlineChanges > 0 && (
+                <div style={{ fontSize: '9px', color: 'var(--text-disabled)', marginTop: '4px' }}>
+                  {syncStatus.offlineChanges} pending change{syncStatus.offlineChanges !== 1 ? 's' : ''}
+                </div>
+              )}
+
+              {!syncEnabled ? (
+                <button
+                  onClick={handleEnableSync}
+                  style={{ ...actBtnStyle, minHeight: '44px', minWidth: '44px' }}
+                  aria-label="Enable cloud sync"
+                >
+                  Enable cloud sync
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={handleSyncNow}
+                    style={{ ...actBtnStyle, minHeight: '44px', minWidth: '44px' }}
+                    aria-label="Sync now"
+                  >
+                    Sync now
+                  </button>
+                  <button
+                    onClick={handleDisconnect}
+                    style={{ ...actBtnStyle, minHeight: '44px', minWidth: '44px', color: '#ef4444' }}
+                    aria-label="Disconnect cloud sync"
+                  >
+                    Disconnect
+                  </button>
+                </>
+              )}
             </SettingsSection>
           )}
         </div>
