@@ -3,7 +3,6 @@
  * Last-write-wins sync engine with exponential backoff and offline queue.
  */
 
-import { off } from 'process';
 import { upsertItem, deleteItem, getItem, exportCanvas } from '../../data/store.js';
 import { offlineQueue } from './offlineQueue.js';
 
