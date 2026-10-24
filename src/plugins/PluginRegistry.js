@@ -5,8 +5,6 @@
  * For true security, plugins should run in an iframe or Web Worker.
  */
 
-import { PluginAPI } from './PluginAPI.md'; // Import the API definition
-
 // In-memory storage for registered plugins
 let plugins = new Map();
 // Persisted enabled/disabled state in localStorage
@@ -16,6 +14,9 @@ const ENABLED_PLUGINS_KEY = 'looking-glass-enabled-plugins';
  * Load enabled plugins from localStorage
  */
 function loadEnabledPlugins() {
+  if (typeof localStorage === 'undefined') {
+    return new Set();
+  }
   try {
     const enabled = JSON.parse(localStorage.getItem(ENABLED_PLUGINS_KEY) || '[]');
     return new Set(enabled);
@@ -29,6 +30,9 @@ function loadEnabledPlugins() {
  * Save enabled plugins to localStorage
  */
 function saveEnabledPlugins(enabledSet) {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
   try {
     localStorage.setItem(ENABLED_PLUGINS_KEY, JSON.stringify(Array.from(enabledSet)));
   } catch (e) {
