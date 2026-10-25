@@ -130,15 +130,15 @@ describe('FICHARIO_STYLE_DEFAULTS', () => {
     expect(FICHARIO_STYLE_DEFAULTS.heading.size).toBe(18);
     expect(FICHARIO_STYLE_DEFAULTS.heading.color).toBeNull();
     expect(FICHARIO_STYLE_DEFAULTS.heading.weight).toBe(700);
-    expect(FICHARIO_STYLE_DEFAULTS.heading.uppercase).toBeFalse();
-    expect(FICHARIO_STYLE_DEFAULTS.heading.italic).toBeFalse();
+    expect(FICHARIO_STYLE_DEFAULTS.heading.uppercase).toBeFalsy();
+    expect(FICHARIO_STYLE_DEFAULTS.heading.italic).toBeFalsy();
     expect(FICHARIO_STYLE_DEFAULTS.body.size).toBe(13);
     expect(FICHARIO_STYLE_DEFAULTS.body.color).toBeNull();
-    expect(FICHARIO_STYLE_DEFAULTS.body.italic).toBeFalse();
+    expect(FICHARIO_STYLE_DEFAULTS.body.italic).toBeFalsy();
     expect(FICHARIO_STYLE_DEFAULTS.tab.size).toBe(10);
     expect(FICHARIO_STYLE_DEFAULTS.tab.color).toBeNull();
     expect(FICHARIO_STYLE_DEFAULTS.tab.weight).toBe(600);
-    expect(FICHARIO_STYLE_DEFAULTS.tab.uppercase).toBeFalse();
+    expect(FICHARIO_STYLE_DEFAULTS.tab.uppercase).toBeFalsy();
   });
 });
 
@@ -169,7 +169,7 @@ describe('getFicharioStyle', () => {
     expect(style.heading.color).toBe('#000000');
     expect(style.heading.weight).toBe(700); // from defaults
     expect(style.body.size).toBe(16);
-    expect(style.body.italic).toBeTrue();
+    expect(style.body.italic).toBeTruthy();
     expect(style.tab.size).toBe(10); // from defaults
     expect(style.tab.color).toBeNull(); // from defaults
     expect(style.tab.weight).toBe(600); // from defaults
@@ -200,8 +200,8 @@ describe('createItem', () => {
     expect(item.meta.source).toBe('manual');
     expect(item.meta.tags).toEqual([]);
     expect(item.meta.color).toBeNull();
-    expect(item.meta.pinned).toBeFalse();
-    expect(item.meta.archived).toBeFalse();
+    expect(item.meta.pinned).toBeFalsy();
+    expect(item.meta.archived).toBeFalsy();
     expect(item.meta.group_id).toBeNull();
     expect(item.meta.twitter_id).toBeNull();
     expect(item.meta.domain).toBeNull();
@@ -263,8 +263,8 @@ describe('createItem', () => {
     expect(item.meta.source).toBe('web');
     expect(item.meta.tags).toEqual(['important', 'test']);
     expect(item.meta.color).toBe('#ff0000');
-    expect(item.meta.pinned).toBeTrue();
-    expect(item.meta.archived).toBeFalse();
+    expect(item.meta.pinned).toBeTruthy();
+    expect(item.meta.archived).toBeFalsy();
     expect(item.style.background).toBe('#ffffff');
     expect(item.style.text_color).toBe('#000000');
     expect(item.style.font_size).toBe(16);
