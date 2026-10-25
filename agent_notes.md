@@ -94,3 +94,34 @@ Three feature branches rebased onto current `develop` (29aa215e), built green, f
 - `wip/main-phase9-ui-edits` — local-only WIP, 1 commit ahead of main. Has Phase 9 UI fixes. User should review.
 - `fix/phase2-audit` — already 1 commit BEHIND develop (develop has the fixes); branch tip is now stale. Safe to delete from origin.
 - Stale Orca worktrees still listed above.
+### 2026-10-26 (overnight cron, ~02:00–03:00 AEDT)
+**Nightly integration branch repaired, verified, pushed.**
+
+| Branch | SHA | Diff vs develop | Build | Vitest | Push |
+|---|---|---|---|---|---|
+| `develop` | 8308ba90 | 4 commits ahead of stale origin | EXIT 0 (17.01s) | 171/171 | origin ✅ (`40063f97..8308ba90`) |
+| `integrate/lg-nightly-20261025` | 2c73f03e | 18 files, +1329/−25 | EXIT 0 (17.29s) | 171/171 | origin ✅ (new branch) |
+
+**The integration branch (6 feature branches) was RED on arrival.** Root causes found and fixed:
+1. `src/plugins/PluginHost.jsx` imported a non-existent named export `PluginRegistry` → changed to `import * as PluginRegistry` (matches App.jsx).
+2. `src/lib/sync/syncEngine.js` imported `upsertItem/deleteItem/getItem/exportCanvas` as named exports from `src/data/store.js`, which exports only a single `store` object → changed to `import * as store` + `store.store.upsertItem(...)`. (These files were never bundled on develop, so the broken imports were latent.)
+3. **The branch was forked from a STALE `origin/develop` (40063f97)** and was missing develop's 4 newest commits, including `93ab0505 fix(phase5): convert jest-only matchers to vitest`. Symptom: vitest failed 23/171 with `ReferenceError: jest is not defined`. Fixed by merging current develop (`--no-ff`, conflict-free) → 171/171.
+
+**Independent verification (orchestrator, not subagent self-report):**
+- `node node_modules/vite/bin/vite.js build` → EXIT 0 (17.29s), 5104→5126 modules.
+- `node node_modules/vitest/vitest.mjs run` → 13 files, 171 passed / 0 failed.
+- `git diff --stat origin/develop...HEAD` → 18 files, +1329/−25.
+- develop tip `8308ba90` + vitest fix `93ab0505` confirmed ancestors of HEAD.
+
+**Review (delegate_task REVIEW subagent, 152 tool calls) — 0 BLOCKING:**
+- HIGH: `syncEngine.syncLoop()` is one-shot — `_performSync()` sets `status.syncing=false`, so the `while (this.status.syncing)` loop exits after one cycle. Continuous 30s polling never happens.
+- HIGH: `_pullChanges` commented out + `pullChanges()` throws "must be implemented by the integration layer" → cloud sync is effectively push-only.
+- LOW/MED: `supabaseClient.js` uses CJS `require()` inside an ESM module (runtime ReferenceError when env vars ARE set) and `@supabase/supabase-js` is not in package.json → sync is unconfigured scaffolding, fails loudly with a helpful message.
+- LOW/MED: billing portal sessions use hardcoded env var instead of per-user params; webhook `getRawBody()` re-stringifies pre-parsed bodies (signature-verification fragility).
+- CLEAN: billing webhook (timingSafeEqual, secret gating), PluginRegistry SSR localStorage guards, offlineQueue SSR fallback, SyncController lazy imports, 44px tap targets + safe-area insets in new UI, no innerHTML/dangerous sinks.
+
+**Features merged in the integration branch:** bookmarks import (GitHub stars + X archive + dedupe + drag reorder), cloud sync wiring (SettingsPanel + SyncController), plugin system (PluginHost/Registry + sidebar + settings), billing server/client split (Stripe + Lemon Squeezy), sync engine import repair, plugin-registry .md import removal.
+
+**Not done (needs real design work, out of overnight scope):** actual Supabase pull/push implementation, the sync loop one-shot bug, Tauri/Capacitor wrappers, Playwright E2E.
+
+**Cleanup:** headless VS Code launcher died `exit -9` (documented background-session reaping signature, not OOM — 3.7GB was available). No VS Code proc left running; review was completed via delegate_task instead.
