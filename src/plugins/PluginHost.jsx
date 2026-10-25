@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PluginRegistry } from './PluginRegistry.js';
+import * as PluginRegistry from './PluginRegistry.js';
 import './PluginHost.css';
 
 export default function PluginHost({ pluginId }) {
