@@ -65,9 +65,6 @@ function FolderPreviewTile({ child, onRemove }) {
         background: 'var(--color-bg-card)',
         border: '1px solid var(--color-border)',
         minHeight: '160px',
-        minWidth: '140px',
-        maxWidth: '180px',
-        flex: '0 0 140px',
         display: 'flex',
         flexDirection: 'column',
         cursor: 'grab',
@@ -126,14 +123,14 @@ function FolderPreviewTile({ child, onRemove }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minWidth: '44px',
-          minHeight: '44px',
+          width: '26px',
+          height: '26px',
           borderRadius: '7px',
-          border: '1px solid rgba(255, 255, 255, 0.15)',
-          background: 'rgba(0, 0, 0, 0.55)',
-          color: 'rgba(255, 255, 255, 0.85)',
+          border: '1px solid rgba(255,255,255,0.15)',
+          background: 'rgba(0,0,0,0.55)',
+          color: 'rgba(255,255,255,0.85)',
           cursor: 'pointer',
-          opacity: 1,
+          opacity: hovered ? 1 : 0,
           transition: 'opacity 0.12s ease',
           backdropFilter: 'blur(8px)',
         }}
@@ -179,15 +176,15 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 'calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))',
+        padding: '8px',
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(820px, 100%)',
-          height: 'min(100dvh, 100%)',
-          maxHeight: 'calc(100dvh - 16px)',
+          height: 'min(84vh, 100%)',
+          maxHeight: 'calc(100vh - 16px)',
           display: 'flex',
           flexDirection: 'column',
           borderRadius: '20px',
@@ -201,17 +198,10 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
         }}
       >
         <style>{`
-        @keyframes folder-modal-in {
-          from { opacity: 0; transform: scale(0.96) translateY(10px); }
-          to   { opacity: 1; transform: scale(1)    translateY(0); }
-        }
-        @media (max-width: 640px) {
-          .lg-folder-grid { gap: 10px !important; }
-          .lg-folder-grid > * { flex: 0 0 calc(50% - 5px) !important; max-width: calc(50% - 5px) !important; }
-        }
-        @media (max-width: 420px) {
-          .lg-folder-grid > * { flex: 0 0 100% !important; max-width: 100% !important; }
-        }
+          @keyframes folder-modal-in {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); }
+            to   { opacity: 1; transform: scale(1)    translateY(0); }
+          }
         `}</style>
 
         {/* Header */}
@@ -220,17 +210,18 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '8px',
-            width: '100%',
+            gap: '12px',
+            padding: '14px 16px',
+            borderBottom: '1px solid rgba(255,255,255,0.08)',
+            flexShrink: 0,
           }}
         >
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
             <div
               style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '11px',
+                width: '36px',
+                height: '36px',
+                borderRadius: '9px',
                 background: 'rgba(215,25,33,0.12)',
                 display: 'flex',
                 alignItems: 'center',
@@ -261,7 +252,6 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
                     outline: 'none',
                     width: '100%',
                     padding: '2px 0',
-                    minHeight: '44px',
                   }}
                 />
               ) : (
@@ -273,9 +263,6 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
                     fontWeight: 600,
                     color: 'var(--text-primary)',
                     cursor: 'text',
-                    minHeight: '44px',
-                    display: 'flex',
-                    alignItems: 'center',
                   }}
                 >
                   {folder.content?.title || 'Folder name'}
@@ -299,7 +286,6 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
                     outline: 'none',
                     width: '100%',
                     marginTop: '4px',
-                    minHeight: '44px',
                   }}
                 />
               ) : (
@@ -311,9 +297,6 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
                     color: folder.content?.description ? 'var(--text-secondary)' : 'var(--text-disabled)',
                     marginTop: '4px',
                     cursor: 'text',
-                    minHeight: '44px',
-                    display: 'flex',
-                    alignItems: 'center',
                   }}
                 >
                   {folder.content?.description || 'Add a description…'}
@@ -329,8 +312,8 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              minWidth: '44px',
-              minHeight: '44px',
+              width: '30px',
+              height: '30px',
               borderRadius: '8px',
               border: 'none',
               background: 'transparent',
@@ -344,7 +327,7 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
         </div>
 
         {/* Grid */}
-        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'auto', padding: '14px 16px calc(14px + env(safe-area-inset-bottom))' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px' }}>
           {children.length === 0 ? (
             <div
               style={{
@@ -361,10 +344,9 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
             </div>
           ) : (
             <div
-              className="lg-folder-grid"
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 100%), 1fr))',
                 gap: '12px',
               }}
             >
@@ -381,11 +363,10 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '8px',
-            padding: '12px 16px calc(12px + env(safe-area-inset-bottom))',
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            padding: '12px 16px',
+            borderTop: '1px solid rgba(255,255,255,0.08)',
             flexShrink: 0,
+            gap: '8px',
           }}
         >
           <span
@@ -404,8 +385,7 @@ export function FolderViewModal({ folder, onClose, onRemoveItem, onEmptyAll, onR
             onClick={onEmptyAll}
             disabled={children.length === 0}
             style={{
-              minHeight: '44px',
-              height: '44px',
+              height: '32px',
               padding: '0 14px',
               borderRadius: '8px',
               border: '1px solid var(--color-border)',
