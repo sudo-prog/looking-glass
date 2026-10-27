@@ -110,7 +110,6 @@ export class SyncEngine {
     // await this._pullChanges();
 
     this.status.lastSync = new Date();
-    this.status.syncing = false;
   }
 
   /**

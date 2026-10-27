@@ -61,7 +61,7 @@ export function checkUsage(tier, usage) {
  * @returns {boolean}
  */
 export function canCreateCard(tier, currentCount) {
-  return checkUsage(tier, { cards: currentCount + 1 }).allowed;
+  return checkUsage(tier, { maxCards: currentCount + 1 }).allowed;
 }
 
 /**
@@ -71,7 +71,7 @@ export function canCreateCard(tier, currentCount) {
  * @returns {boolean}
  */
 export function canAddSpace(tier, currentCount) {
-  return checkUsage(tier, { spaces: currentCount + 1 }).allowed;
+  return checkUsage(tier, { maxSpaces: currentCount + 1 }).allowed;
 }
 
 // Additional specific checkers can be added as needed, e.g., canUseCloudSync, etc.
