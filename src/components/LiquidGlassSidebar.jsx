@@ -19,6 +19,7 @@ import {
   Sun,
   Moon,
   List,
+  Plug,
 } from '@phosphor-icons/react';
 import { SettingsPanel } from '../ui/SettingsPanel.jsx';
 import { BookmarksPanel } from '../ui/BookmarksPanel.jsx';
@@ -43,6 +44,7 @@ const ICON_MAP = {
   bookmark: BookmarkSimple,
   url:      Globe,
   settings: GearSix,
+  plugins: Plug,
 };
 
 const ICON_LABELS = {
@@ -61,6 +63,7 @@ const ICON_LABELS = {
   bookmark: 'New Bookmark',
   url:      'Add URL',
   settings: 'Settings',
+  plugins: 'Plugins',
 };
 
 const SECTION_FLYOUTS = {
@@ -164,7 +167,7 @@ const SECTION_FLYOUTS = {
   },
 };
 
-export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen }) {
+export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeItem, setActiveItem] = useState('canvas');
@@ -269,8 +272,9 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     else if (id === 'settings')     setShowSettings(true);
     else if (id === 'immich')       onImmichOpen?.();
     else if (id === 'versions')     onVersionsOpen?.();
-    else if (id === 'tokens')       onTokensOpen?.();
-  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen]);
+    else if (id === 'tokens')     onTokensOpen?.();
+    else if (id === 'plugins')    onPluginsOpen?.();
+  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen]);
 
   const handleFlyoutClick = useCallback((id) => {
     handleNavClick(id);

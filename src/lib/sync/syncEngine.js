@@ -3,8 +3,7 @@
  * Last-write-wins sync engine with exponential backoff and offline queue.
  */
 
-import { off } from 'process';
-import { upsertItem, deleteItem, getItem, exportCanvas } from '../../data/store.js';
+import * as store from '../../data/store.js';
 import { offlineQueue } from './offlineQueue.js';
 
 /**
@@ -154,13 +153,13 @@ export class SyncEngine {
     const { type, payload } = mutation;
     switch (type) {
       case 'INSERT_ITEM':
-        await upsertItem(payload);
+        await store.store.upsertItem(payload);
         break;
       case 'UPDATE_ITEM':
-        await upsertItem(payload);
+        await store.store.upsertItem(payload);
         break;
       case 'DELETE_ITEM':
-        await deleteItem(payload.id);
+        await store.store.deleteItem(payload.id);
         break;
       default:
         throw new Error(`Unknown mutation type: ${type}`);

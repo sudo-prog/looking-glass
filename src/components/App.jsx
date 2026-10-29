@@ -28,6 +28,8 @@ import { OnboardingTour } from '../ui/OnboardingTour.jsx';
 import { ImmichPanel } from '../ui/ImmichPanel.jsx';
 import VersionTimeline from '../history/VersionTimeline.jsx';
 import TokenPreviewPanel from '../ui/TokenPreviewPanel.jsx';
+import PluginHost from '../plugins/PluginHost.jsx';
+import * as PluginRegistry from '../plugins/PluginRegistry.js';
 
 export function App() {
   const initialized = useRef(false);
@@ -102,6 +104,7 @@ export function App() {
   const [showImmich, setShowImmich] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [showTokens, setShowTokens] = useState(false);
+  const [showPlugins, setShowPlugins] = useState(false);
 
   // Initialize
   useEffect(() => {
@@ -635,6 +638,7 @@ export function App() {
         onImmichOpen={() => setShowImmich(true)}
         onVersionsOpen={() => setShowVersions(true)}
         onTokensOpen={() => setShowTokens(true)}
+        onPluginsOpen={() => setShowPlugins(true)}
       />
       <div data-main-content style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <DropZoneHandler viewport={viewport} onDrop={handleDrop}>
@@ -855,6 +859,29 @@ export function App() {
               <button onClick={() => setShowVersions(false)} style={{ minWidth: '44px', minHeight: '44px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer' }}>✕</button>
             </div>
             <VersionTimeline />
+          </div>
+        </div>
+      )}
+
+      {/* Plugins modal */}
+      {showPlugins && (
+        <div onClick={() => setShowPlugins(false)} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(560px, calc(100vw - 24px))', maxHeight: 'min(80dvh, 720px)', overflowY: 'auto', borderRadius: '16px', border: '1px solid var(--color-border)', background: 'rgba(20,20,20,0.96)', backdropFilter: 'blur(18px)', padding: '16px', paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontFamily: 'var(--font-ui)', fontSize: '11px', letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>PLUGINS</span>
+              <button onClick={() => setShowPlugins(false)} aria-label="Close plugins" style={{ minWidth: '44px', minHeight: '44px', border: 'none', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ overflowY: 'auto' }}>
+              {(() => {
+                const enabled = PluginRegistry.getEnabledPlugins();
+                if (enabled.length === 0) {
+                  return <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>No enabled plugins.</div>;
+                }
+                return enabled.map((p) => (
+                  <PluginHost key={p.id} pluginId={p.id} />
+                ));
+              })()}
+            </div>
           </div>
         </div>
       )}

@@ -12,7 +12,7 @@ export async function createCheckoutSession(plan, tier) {
   const response = await fetch('/api/billing', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'checkout', plan, tier }),
+    body: JSON.stringify({ action: 'checkout', provider: 'stripe', plan, tier }),
   });
 
   if (!response.ok) {
@@ -31,7 +31,7 @@ export async function createCustomerPortalSession() {
   const response = await fetch('/api/billing', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'portal' }),
+    body: JSON.stringify({ action: 'portal', provider: 'stripe' }),
   });
 
   if (!response.ok) {

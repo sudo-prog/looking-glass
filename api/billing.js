@@ -1,9 +1,9 @@
-// These are SERVER-side modules (they read process.env secrets) that live under
-// src/billing/. The path from api/ is ../src/billing/, NOT ../billing/.
-// They must never be imported from browser code -- api/billing.js is the only
-// caller, so the secret keys stay server-side.
-import { createCheckoutSession as createStripeCheckout, createCustomerPortalSession as createStripePortal } from '../src/billing/stripeClient.js';
-import { createCheckoutSession as createLemonSqueezyCheckout, createCustomerPortalSession as createLemonSqueezyPortal } from '../src/billing/lemonSqueezyClient.js';
+// Server-side billing modules that read process.env secrets.
+// They live under src/billing/ (../src/billing/ from api/) and MUST NOT be
+// imported from browser code -- api/billing.js is the only caller, so the
+// secret keys stay server-side.
+import { createCheckoutSession as createStripeCheckout, createCustomerPortalSession as createStripePortal } from '../src/billing/stripeServer.js';
+import { createCheckoutSession as createLemonSqueezyCheckout, createCustomerPortalSession as createLemonSqueezyPortal } from '../src/billing/lemonSqueezyServer.js';
 
 // Lightweight structured logger for serverless functions.
 // Emits one JSON line per event with a stable event name + correlation id.
