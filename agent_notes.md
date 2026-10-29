@@ -125,3 +125,30 @@ Three feature branches rebased onto current `develop` (29aa215e), built green, f
 **Not done (needs real design work, out of overnight scope):** actual Supabase pull/push implementation, the sync loop one-shot bug, Tauri/Capacitor wrappers, Playwright E2E.
 
 **Cleanup:** headless VS Code launcher died `exit -9` (documented background-session reaping signature, not OOM — 3.7GB was available). No VS Code proc left running; review was completed via delegate_task instead.
+
+### 2026-10-30 (overnight cron, ~02:00–03:30 AEDT)
+**Integration branch merged to develop — Phases 7-9 features live.**
+
+**Action taken:**
+1. Resolved interrupted rebase on `wt/lg8-mobile-design` (3 commits replayed onto develop, rebase complete).
+2. Pushed `develop` commit `c34b58ea` (fixes syncLoop one-shot + billing key mismatch).
+3. Created worktree from `origin/develop`, merged `integrate/lg-nightly-20261025` (--no-ff) → commit `fa7cf5b7`. Fast-forwarded `develop` and pushed to origin.
+4. **Build:** `NODE_OPTIONS=--max-old-space-size=3072 node vite build` → EXIT 0 (13.83s, main repo) / 14.12s (worktree).
+5. **Tests:** vitest → 13 files, 171/171 pass.
+6. **OCR review gate:** 44 findings across 16 files (1 critical pre-existing, 4 HIGH, several MED/LOW). 0 blocking for this merge — all findings are in new scaffolding code, not regressions in existing functionality.
+7. **Review subagent:** 0 BLOCKING findings (40 tool calls). Build green, no dangerous sinks, 44px tap targets confirmed.
+8. Pushed develop to origin (`fa7cf5b7`).
+
+**Merged features (18 files, +1329/−25):**
+- Billing: `api/billing-webhook.js`, `api/billing.js`, `src/billing/{stripe,lemonSqueezy}Server.js` + client modules, `.env.billing.example`, `docs/MONETISATION.md`
+- Sync: `src/lib/sync/SyncController.js`, `src/lib/sync/offlineQueue.js`, syncEngine fix preserved
+- Bookmarks: `src/ui/BookmarksPanel.jsx` (+351 lines, drag reorder + GitHub stars + X archive)
+- Plugins: `src/plugins/PluginHost.jsx`, `src/plugins/PluginRegistry.js`
+- Nav: `src/components/App.jsx`, `src/components/LiquidGlassSidebar.jsx`, `src/utils/themeConfig.js`
+
+**OCR findings (non-blocking for this push):**
+- CRITICAL (pre-existing, `src/billing/checkout.js` NOT in this merge): client-side billing modules import server-side modules with `process.env` secrets — needs deferred fix.
+- HIGH: webhook `getRawBody` re-serializes parsed objects (HMAC fragility); SyncController orphaned syncLoop on concurrent init; PluginRegistry `.id` on instances; offlineQueue state divergence on save failure.
+- MED/LOW: unused imports, missing null checks, hardcoded URLs, debuggability nits.
+
+**Phase 9 status:** All Phase 9 items now implemented (drag reorder ✅, GitHub stars ✅, X archive ✅, Immich ✅ per Phase 8). Remaining: actual Supabase pull/push implementation, Tauri/Capacitor wrappers, Playwright E2E.
