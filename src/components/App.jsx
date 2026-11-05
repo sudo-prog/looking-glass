@@ -30,6 +30,7 @@ import VersionTimeline from '../history/VersionTimeline.jsx';
 import TokenPreviewPanel from '../ui/TokenPreviewPanel.jsx';
 import PluginHost from '../plugins/PluginHost.jsx';
 import * as PluginRegistry from '../plugins/PluginRegistry.js';
+import ScenesWorkspace from '../ui/ScenesWorkspace.jsx';
 
 export function App() {
   const initialized = useRef(false);
@@ -105,6 +106,7 @@ export function App() {
   const [showVersions, setShowVersions] = useState(false);
   const [showTokens, setShowTokens] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
+  const [showScenes, setShowScenes] = useState(false);
 
   // Initialize
   useEffect(() => {
@@ -639,6 +641,7 @@ export function App() {
         onVersionsOpen={() => setShowVersions(true)}
         onTokensOpen={() => setShowTokens(true)}
         onPluginsOpen={() => setShowPlugins(true)}
+        onScenesOpen={() => setShowScenes(true)}
       />
       <div data-main-content style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <DropZoneHandler viewport={viewport} onDrop={handleDrop}>
@@ -910,6 +913,10 @@ export function App() {
             markOnboardingSeen();
           }}
         />
+      )}
+      {/* Scenes Workspace — Phase 3, full-screen overlay */}
+      {showScenes && (
+        <ScenesWorkspace onClose={() => setShowScenes(false)} />
       )}
     </div>
   );

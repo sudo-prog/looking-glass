@@ -20,6 +20,7 @@ import {
   Moon,
   List,
   Plug,
+  FilmStrip,
 } from '@phosphor-icons/react';
 import { SettingsPanel } from '../ui/SettingsPanel.jsx';
 import { BookmarksPanel } from '../ui/BookmarksPanel.jsx';
@@ -45,6 +46,7 @@ const ICON_MAP = {
   url:      Globe,
   settings: GearSix,
   plugins: Plug,
+  scenes:   FilmStrip,
 };
 
 const ICON_LABELS = {
@@ -64,6 +66,7 @@ const ICON_LABELS = {
   url:      'Add URL',
   settings: 'Settings',
   plugins: 'Plugins',
+  scenes: 'Scenes',
 };
 
 const SECTION_FLYOUTS = {
@@ -274,7 +277,8 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     else if (id === 'versions')     onVersionsOpen?.();
     else if (id === 'tokens')     onTokensOpen?.();
     else if (id === 'plugins')    onPluginsOpen?.();
-  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen]);
+    else if (id === 'scenes')       onScenesOpen?.();
+  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen]);
 
   const handleFlyoutClick = useCallback((id) => {
     handleNavClick(id);

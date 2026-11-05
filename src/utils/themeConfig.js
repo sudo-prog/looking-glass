@@ -43,14 +43,14 @@ export const THEME_DEFAULTS = {
   // Canvas texture
   canvasTexture: 'dot-grid',  // 'none' | 'dot-grid' | 'linen' | 'graph-paper'
   menuIconOrder: [
-    'canvas', 'search', 'library', 'spaces', 'tags', 'ratings', 'saved', 'settings',
-  ],
-  removedIcons: [],
-  allIconIds: [
-    'canvas', 'search', 'library', 'spaces', 'tags', 'saved',
-    'starred', 'archive', 'home', 'export', 'note', 'bookmark', 'url', 'settings', 'plugins', 'sync',
-  ],
-};
+      'canvas', 'search', 'library', 'spaces', 'tags', 'ratings', 'saved', 'scenes', 'settings',
+    ],
+    removedIcons: [],
+    allIconIds: [
+      'canvas', 'search', 'library', 'spaces', 'tags', 'saved', 'scenes',
+      'starred', 'archive', 'home', 'export', 'note', 'bookmark', 'url', 'settings', 'plugins', 'sync',
+    ],
+  };
 
 export function loadThemeConfig() {
   try {
