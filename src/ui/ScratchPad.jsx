@@ -147,73 +147,51 @@ export function ScratchPad() {
 
   return (
     <>
-      {/* Dim overlay */}
+      {/* Dim overlay + flexbox centering wrapper */}
       <div
+        onClick={() => setOpen(false)}
         style={{
           position: 'fixed',
           inset: 0,
+          zIndex: 'calc(var(--z-modal) + 1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding:
+            'calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px)',
           background: 'rgba(0,0,0,0.35)',
-          zIndex: 'var(--z-modal)',
           backdropFilter: 'blur(2px)',
         }}
-      />
-
-      {/* Panel */}
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-label="Scratch pad — capture a thought"
-        aria-modal="true"
-        className="lg-scratch-pad"
-        style={{
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          zIndex: 'calc(var(--z-modal) + 1)',
-          width: 'min(500px, 90vw)',
-          borderRadius: '20px',
-          background: color.bg,
-          border: `1px solid ${color.border}`,
-          boxShadow:
-            'inset 0 1px 0 rgba(255,255,255,0.10), 0 24px 64px rgba(0,0,0,0.80)',
-          backdropFilter: 'blur(40px) saturate(120%)',
-          WebkitBackdropFilter: 'blur(40px) saturate(120%)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          animation: 'scratch-appear 0.22s cubic-bezier(0.34,1.56,0.64,1) both',
-        }}
       >
-        <style>{`
-          @keyframes scratch-appear {
-            from { opacity: 0; transform: translate(-50%,-50%) scale(0.90); }
-            to   { opacity: 1; transform: translate(-50%,-50%) scale(1); }
-          }
-
-          /* MOBILE-UI-STANDARD (<=767px): bottom-dock the capture panel so the
-             auto-focused textarea clears the on-screen keyboard, and lift it
-             off the iOS home indicator. Desktop keeps the centered modal.
-             !important beats the inline styles above (top/left/width/transform). */
-          @media (max-width: 640px) {
-            .lg-scratch-pad {
-              top: auto !important;
-              left: calc(12px + env(safe-area-inset-left, 0px)) !important;
-              right: calc(12px + env(safe-area-inset-right, 0px)) !important;
-              bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-              width: auto !important;
-              transform: none !important;
-              animation-name: scratch-appear-mobile !important;
-              max-height: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
-              overflow-y: auto !important;
+        {/* Panel */}
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-label="Scratch pad — capture a thought"
+          aria-modal="true"
+          style={{
+            maxWidth: 'min(500px, calc(100vw - 16px))',
+            width: 'min(500px, calc(100vw - 16px))',
+            maxHeight: '90dvh',
+            overflow: 'hidden',
+            borderRadius: 'var(--radius-2xl)',
+            background: color.bg,
+            border: `1px solid ${color.border}`,
+            boxShadow:
+              'inset 0 1px 0 rgba(255,255,255,0.10), 0 24px 64px rgba(0,0,0,0.80)',
+            backdropFilter: 'blur(40px) saturate(120%)',
+            WebkitBackdropFilter: 'blur(40px) saturate(120%)',
+            display: 'flex',
+            flexDirection: 'column',
+            animation: 'scratch-appear 0.22s cubic-bezier(0.34,1.56,0.64,1) both',
+          }}
+        >
+          <style>{`
+            @keyframes scratch-appear {
+              from { opacity: 0; transform: scale(0.90); }
+              to   { opacity: 1; transform: scale(1); }
             }
-
-            @keyframes scratch-appear-mobile {
-              from { opacity: 0; transform: translateY(16px) scale(0.97); }
-              to   { opacity: 1; transform: none; }
-            }
-          }
-        `}</style>
+          `}</style>
 
         {/* Header */}
         <div
@@ -221,19 +199,12 @@ export function ScratchPad() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            rowGap: '10px',
             padding: '12px 16px 8px',
             borderBottom: `1px solid ${color.border}`,
           }}
         >
           <div
             style={{
-              flex: '1 1 auto',
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
               fontFamily: 'var(--font-ui)',
               fontSize: '9px',
               letterSpacing: '0.15em',
@@ -244,30 +215,31 @@ export function ScratchPad() {
             ◎ SCRATCH PAD · ALT+SHIFT+SPACE
           </div>
 
-          {/* Colour picker dots */}
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* Colour picker dots — buttons are 44px tap targets (transparent),
+              visible colored dot is an inner span kept small for design. */}
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
             {STICKY_COLORS.map((c, i) => (
               <button
                 key={i}
                 aria-label={`Color: ${c.label}`}
                 onClick={() => setColorIdx(i)}
                 style={{
-                  minHeight: '44px',
-                  minWidth: '44px',
                   width: '44px',
                   height: '44px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  borderRadius: '50%',
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
                   padding: 0,
-                  transition: 'all 0.15s ease',
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   flexShrink: 0,
                 }}
               >
                 <span
+                  aria-hidden="true"
                   style={{
                     width: i === colorIdx ? '10px' : '6px',
                     height: i === colorIdx ? '10px' : '6px',
@@ -297,7 +269,6 @@ export function ScratchPad() {
             border: 'none',
             outline: 'none',
             resize: 'none',
-            minHeight: '140px',
             background: 'transparent',
             color: 'var(--text-primary)',
             fontFamily: 'var(--font-body)',
@@ -316,8 +287,6 @@ export function ScratchPad() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            rowGap: '10px',
             padding: '10px 16px',
             borderTop: `1px solid ${color.border}`,
           }}
@@ -333,12 +302,10 @@ export function ScratchPad() {
             {text.length > 0 ? `${text.length} chars` : 'Esc to dismiss'}
           </span>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '8px' }}>
             <button
               onClick={() => { setOpen(false); setText(''); }}
               style={{
-                minHeight: '44px',
-                minWidth: '44px',
                 height: '44px',
                 padding: '0 14px',
                 borderRadius: '8px',
@@ -358,8 +325,6 @@ export function ScratchPad() {
               onClick={handleSave}
               disabled={saving || !text.trim()}
               style={{
-                minHeight: '44px',
-                minWidth: '44px',
                 height: '44px',
                 padding: '0 18px',
                 borderRadius: '8px',
@@ -378,6 +343,7 @@ export function ScratchPad() {
             </button>
           </div>
         </div>
+      </div>
       </div>
     </>
   );
