@@ -83,35 +83,55 @@ const composite = (fg, bg) => {
 
 /* ── CSS token parsing ────────────────────────────────────── */
 
-// Pull every --foo: value; out of the file, then split by theme.
-const parseTokensCSS = (css) => {
-  const root = {};
-  const inRoot = /:root\s*\{([\s\S]*?)\}/g;
-  let m;
-  while ((m = inRoot.exec(css)) !== null) {
-    const body = m[1];
-    const decl = /--([\w-]+)\s*:\s*([^;]+);/g;
-    let d;
-    while ((d = decl.exec(body)) !== null) {
-      root[d[1]] = d[2].trim();
-    }
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+const parseDecls = (body) => {
+  const decl = /--([\w-]+)\s*:\s*([^;]+);/g;
+  const out = {};
+  let d;
+  while ((d = decl.exec(body)) !== null) {
+    out[d[1]] = d[2].trim();
   }
-  return root;
+  return out;
 };
 
-const parseThemeBlock = (css, theme) => {
-  // Match :root[data-theme="..."] { ... }
-  const re = new RegExp(':root\\[data-theme="' + theme + '"\\]\\s*\\{([\\s\\S]*?)\\}', 'g');
-  const block = {};
+// Walk all {...} blocks in the CSS, return map of selector -> { body, decls }
+const walkBlocks = (css) => {
+  const clean = stripComments(css);
+  const re = /([^{]+)\{([\s\S]*?)\}/g;
+  const blocks = [];
   let m;
-  while ((m = re.exec(css)) !== null) {
-    const decl = /--([\w-]+)\s*:\s*([^;]+);/g;
-    let d;
-    while ((d = decl.exec(m[1])) !== null) {
-      block[d[1]] = d[2].trim();
+  while ((m = re.exec(clean)) !== null) {
+    const selector = m[1].trim();
+    // Skip @import, @media, @supports, @keyframes, etc.
+    if (selector.startsWith('@')) continue;
+    blocks.push({ selector, decls: parseDecls(m[2]) });
+  }
+  return blocks;
+};
+
+// Parse the base :root { ... } block — the default token set applied to all themes.
+const parseBaseTokens = (css) => {
+  const blocks = walkBlocks(css);
+  for (const b of blocks) {
+    if (b.selector === ':root') return b.decls;
+  }
+  return {};
+};
+
+// Parse every rule block whose selector list CONTAINS `[data-theme="<theme>"]`.
+// Matches `:root, [data-theme="dark"]` and `[data-theme="light"]` alike.
+const parseThemeBlock = (css, theme) => {
+  const blocks = walkBlocks(css);
+  const merged = {};
+  for (const b of blocks) {
+    if (b.selector.includes('[data-theme="' + theme + '"]')) {
+      for (const [k, v] of Object.entries(b.decls)) {
+        merged[k] = v;
+      }
     }
   }
-  return block;
+  return merged;
 };
 
 /* ── theme config tokens (THEME_DEFAULTS) ──────────────────── */
@@ -184,7 +204,7 @@ const buildReport = (section, rows) => {
   for (const r of rows) {
     const fgHex = r.fgVal.startsWith('#') ? r.fgVal : `#${r.fgVal}`;
     const bgHex = r.bgVal.startsWith('#') ? r.bgVal : `#${r.bgVal}`;
-    const wcag = r.level === 'AAA' ? `AAA (${r.req})` : r.level === 'AA' ? `AA (${r.req})` : r.level === 'AA-large' ? `AA-large (${r.req})` : r.req;
+    const wcag = r.level === 'AAA' ? `AAA (${r.req})` : r.level === 'AA' ? `AA (${r.req})` : r.level === 'AA-large' ? `AA-large (${r.req})` : `req`;
     const verdict = r.passes ? 'PASS' : 'FAIL';
     lines.push(`| ${r.fg} / ${r.bg} | ${fgHex} | ${bgHex} | ${r.ratio.toFixed(2)} | ${wcag} | ${verdict} |`);
   }
@@ -200,14 +220,14 @@ const main = () => {
   const cssFile = path.resolve(repoRoot, 'src/styles/tokens.css');
   const css = fs.readFileSync(cssFile, 'utf8');
 
-  const lightTokens = parseThemeBlock(css, 'light');
   const darkTokens = parseThemeBlock(css, 'dark');
+  const lightTokens = parseThemeBlock(css, 'light');
   // :root block holds the dark-theme defaults (default first class).
-  const rootTokens = parseTokensCSS(css);
+  const rootTokens = parseBaseTokens(css);
 
-  // Merge: dark theme = root block overridden by [data-theme=dark]; light theme = light block.
+  // Merge: dark theme = root block overridden by [data-theme=dark]; light theme = root + light.
   const dark = { ...rootTokens, ...darkTokens };
-  const light = lightTokens;
+  const light = { ...rootTokens, ...lightTokens };
 
   const sections = [];
   let totalPass = 0;
@@ -245,8 +265,8 @@ const main = () => {
     'accent (config)': defaults.accentColor,
   };
   const runtimeBg = {
-    'canvas-bg (config default dark)': '#0A0A0A',
-    'color-bg (config default dark)': '#0A0A0A',
+    'canvas-bg (config default dark)': dark.canvasBg || '#0A0A0A',
+    'color-bg (config default dark)': dark.colorBg || '#0A0A0A',
   };
   for (const [fgKey, fgVal] of Object.entries(runtimeFg)) {
     if (!fgVal) continue;
@@ -266,8 +286,8 @@ const main = () => {
     '',
     `Generated: ${new Date().toISOString()}`,
     '',
-    `WCAG 2.1 thresholds — AA normal ${WCAG.AA_NORMAL.toFixed(1)}:1 | AA large ${WCAG.AA_LARGE.toFixed(1)}:1 | `
-      + `AAA normal ${WCAG.AAA_NORMAL.toFixed(1)}:1 | AAA large ${WCAG.AAA_LARGE.toFixed(1)}:1`,
+    `WCAG 2.1 thresholds — AA normal ${WCAG.AA_NORMAL.toFixed(1)}:1 | AA large ${WCAG.AA_LARGE.toFixed(1)}:1 | ` +
+      `AAA normal ${WCAG.AAA_NORMAL.toFixed(1)}:1 | AAA large ${WCAG.AAA_LARGE.toFixed(1)}:1`,
     '',
     '| Metric | Value |',
     '|---|---|',
@@ -288,9 +308,6 @@ const main = () => {
   fs.writeFileSync(outPath, report.join('\n') + '\n', 'utf8');
   console.log(`a11y-contrast: report written to ${path.relative(repoRoot, outPath)}`);
 
-  const failures = sections
-    .flatMap((s) => s)
-    .flatMap((_, i) => i);
   // Collect failing token pairs for console listing.
   const failedPairs = [];
   for (const theme of [dark, light]) {
