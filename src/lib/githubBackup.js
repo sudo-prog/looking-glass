@@ -3,12 +3,25 @@ import { store } from '../data/store.js';
 export const GITHUB_BACKUP_CONFIG_KEY = 'lg_github_backup_config';
 
 export function readBackupConfig() {
-  const raw = localStorage.getItem(GITHUB_BACKUP_CONFIG_KEY);
-  return raw ? JSON.parse(raw) : {};
+  try {
+    const raw = localStorage.getItem(GITHUB_BACKUP_CONFIG_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    console.warn('[LG backup] ignoring corrupt config:', e.message);
+    return {};
+  }
 }
 
+// NOTE: the PAT is kept in localStorage (opt-in, single-user client-side app). It is never
+// bundled into the build and never logged. Threat model: any XSS on this origin could read it.
 export function writeBackupConfig(cfg) {
-  localStorage.setItem(GITHUB_BACKUP_CONFIG_KEY, JSON.stringify(cfg));
+  try {
+    localStorage.setItem(GITHUB_BACKUP_CONFIG_KEY, JSON.stringify(cfg));
+    return true;
+  } catch (e) {
+    console.warn('[LG backup] could not persist config:', e.message);
+    return false;
+  }
 }
 
 export function toBase64Utf8(str) {
@@ -22,17 +35,20 @@ export function toBase64Utf8(str) {
 
 export async function buildBackupPayload() {
   const canvases = await store.listCanvases();
-  const canvasesData = [];
-  for (const canvas of canvases) {
-    const canvasId = canvas && canvas.id !== undefined ? canvas.id : canvas;
-    const items = await store.exportCanvas(canvasId);
-    canvasesData.push({ canvasId, items });
-  }
+  const canvasesData = await Promise.all(
+    canvases.map(async (canvas) => {
+      const canvasId = canvas && canvas.id !== undefined ? canvas.id : canvas;
+      const items = await store.exportCanvas(canvasId);
+      return { canvasId, items };
+    })
+  );
   return { version: 1, exportedAt: new Date().toISOString(), canvases: canvasesData };
 }
 
 export async function backupToGitHub(cfg, payloadString) {
-  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${cfg.branch}`;
+  const segments = String(cfg.path || '').split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}` +
+    `/contents/${segments}?ref=${encodeURIComponent(cfg.branch)}`;
   let sha = null;
   try {
     const getResp = await fetch(url, {
@@ -50,36 +66,44 @@ export async function backupToGitHub(cfg, payloadString) {
     return { ok: false, error: e.message };
   }
 
-  const putResp = await fetch(url, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${cfg.token}`,
-      Accept: 'application/vnd.github+json',
-    },
-    body: JSON.stringify({
-      message: 'Backup payload',
-      content: toBase64Utf8(payloadString),
-      branch: cfg.branch,
-      ...(sha ? { sha } : {}),
-    }),
-  });
+  try {
+    const putResp = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: 'application/vnd.github+json',
+      },
+      body: JSON.stringify({
+        message: 'Backup payload',
+        content: toBase64Utf8(payloadString),
+        branch: cfg.branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
 
-  if (!putResp.ok) {
-    const data = await putResp.json().catch(() => ({}));
-    return { ok: false, status: putResp.status, error: data.message || putResp.statusText };
+    if (!putResp.ok) {
+      const data = await putResp.json().catch(() => ({}));
+      return { ok: false, status: putResp.status, error: data.message || putResp.statusText };
+    }
+    const putData = await putResp.json();
+    return { ok: true, status: putResp.status, sha: putData.sha || sha, url, error: null };
+  } catch (e) {
+    return { ok: false, error: e.message };
   }
-  const putData = await putResp.json();
-  return { ok: true, status: putResp.status, sha: putData.sha || sha, url, error: null };
 }
 
 export async function runBackup() {
   const cfg = readBackupConfig();
-  if (!cfg.owner || !cfg.repo || !cfg.token) {
+  if (!cfg.owner || !cfg.repo || !cfg.token || !cfg.branch || !cfg.path) {
     return { ok: false, error: 'not configured' };
   }
-  const payload = await buildBackupPayload();
-  return backupToGitHub(cfg, JSON.stringify(payload));
+  try {
+    const payload = await buildBackupPayload();
+    return await backupToGitHub(cfg, JSON.stringify(payload));
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
 }
 
 export function scheduleAutoBackup() {
