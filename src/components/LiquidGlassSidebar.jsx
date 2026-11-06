@@ -168,9 +168,20 @@ const SECTION_FLYOUTS = {
       },
     ],
   },
+  scenes: {
+    title: 'Scenes',
+    icon: FilmStrip,
+    sections: [
+      {
+        items: [
+          { id: 'scenes', label: 'Scenes Workspace', Icon: FilmStrip },
+        ],
+      },
+    ],
+  },
 };
 
-export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen }) {
+export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeItem, setActiveItem] = useState('canvas');
