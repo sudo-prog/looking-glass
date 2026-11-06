@@ -152,3 +152,70 @@ Three feature branches rebased onto current `develop` (29aa215e), built green, f
 - MED/LOW: unused imports, missing null checks, hardcoded URLs, debuggability nits.
 
 **Phase 9 status:** All Phase 9 items now implemented (drag reorder ✅, GitHub stars ✅, X archive ✅, Immich ✅ per Phase 8). Remaining: actual Supabase pull/push implementation, Tauri/Capacitor wrappers, Playwright E2E.
+
+### 2026-11-07 (overnight cron, ~02:00–04:00 AEDT)
+**Nightly integration branch finished, reviewed, pushed. 4 commits landed.**
+
+Branch `integrate/lg-nightly-20261106` — pushed to origin as a NEW branch (remote ref
+`b116d160`, local/remote 0/0 divergent). **NOT pushed to develop** — by design: the
+deploy workflow (`.github/workflows/deploy.yml`) triggers a Vercel deploy on push to
+`develop`/`main`, so advancing develop is left as an explicit owner decision.
+
+| Commit | Subject | Files | Build | Tests |
+|---|---|---|---|---|
+| `13bb0bfd` | fix(sidebar): complete Scenes nav flyout wiring | 1 | EXIT 0 | 171/171 |
+| `cab6c5e9` | fix(a11y): WCAG generator parses CSS theme blocks | 2 | EXIT 0 | 171/171 |
+| `f16c088a` | feat(backup): client-side GitHub auto-backup | 5 | EXIT 0 | 177/177 |
+| `b116d160` | fix(backup): harden module (OCR findings) | 1 | EXIT 0 (17.25s) | 177/177 |
+
+**What was actually wrong / fixed:**
+1. `LiquidGlassSidebar.jsx` referenced `onScenesOpen` in `handleNavClick` but never declared
+   it as a parameter, and the `scenes` key was absent from `SECTION_FLYOUTS` → clicking the
+   Scenes nav item threw a `ReferenceError` and the flyout never rendered. The fix was found
+   sitting **uncommitted in the working tree** (12 insertions) and was preserved, not discarded.
+   `themeConfig.js` menuIconOrder already contained `'scenes'`, so the nav item did render.
+2. `scripts/a11y-report.mjs` matched only `:root[data-theme="x"]`, but `tokens.css` declares
+   themes as a selector LIST (`:root,` + `[data-theme="dark"]`) and a bare `[data-theme="light"]`
+   block → **0 tokens parsed → the report's Dark and Light sections were empty** (only the
+   6 themeConfig runtime pairs appeared). Now walks all rule blocks and merges base `:root`
+   with the theme override → 75 pairs/theme (dark 50 pass/25 fail, light 42 pass/33 fail).
+3. GitHub auto-backup (Phase 3 critical) did not exist. Implemented: IndexedDB → JSON export of
+   all canvases+items, committed to a user-chosen repo via the GitHub Contents API
+   (GET sha → PUT create/update), config in localStorage `lg_github_backup_config`, Backup tab in
+   Settings, 6 new vitest cases.
+
+**Corrections to the record (honesty gate):**
+- The first builder for the backup feature returned "completed" with build/test green but had
+  **not touched `SettingsPanel.jsx` or `.env.example` at all**, and its new test file could not
+  even load (`vi.mock` hoisting → `Cannot access 'mockStore' before initialization`, 0 tests run).
+  It also left `buildBackupPayload()` iterating canvas **records** as if they were ids. All four
+  defects were caught by on-disk verification and repaired in a fix-only re-dispatch.
+- The OCR scan flagged `toBase64Utf8` as "incorrect for non-ASCII" and suggested `btoa(str)`.
+  **That is wrong** — `TextEncoder` + chunked `String.fromCharCode` over bytes is the correct
+  round-trip, and the unicode/emoji test passes. Deliberately NOT applied (it would corrupt
+  non-ASCII payloads).
+- The independent review subagent returned "push OK / 0 blocking" but fabricated evidence
+  (wrong function line numbers, inverted the 404→create semantics, and invented an a11y
+  "254 pairs, 0 failures" figure that contradicts the measured 75 pairs/25 fails). Its verdict
+  was **not** relied on; the push decision rests on the orchestrator's own build + test + OCR
+  output. Reported here so the false specifics do not enter the record.
+
+**Verification (orchestrator, own runs):** `vite build` EXIT 0 (12.61s / 17.25s);
+`vitest run` 14 files / 177 passed / 0 failed; `node scripts/a11y-report.mjs` → EXIT 1
+(honest AA failures) with non-zero pairs in both theme sections; `git ls-remote` confirms
+the pushed SHA equals local HEAD.
+
+**Review gate:** OCR `llm test` ✓ (v1.12.4, openrouter/free); `ocr review --commit` timed out
+at the documented free-tier 180s wall, so a scoped `ocr scan --path src/lib/githubBackup.js`
+was used instead (findings: URL-encoding HIGH, validation/robustness MED, Promise.all MED,
+plus the incorrect base64 claim). Headless VS Code launched successfully onto Xvfb :99 bound to
+the isolated data dir, 0 real Kilo/Roo procs (only the code process's own
+`--disable-extension kilocode.kilo-code` argument matches).
+
+**Left on disk, untracked (NOT committed):** `src/test/setup.js` — a stray 1-line file created
+by the first failing builder. Unreferenced by `vitest.config.js` (which uses
+`./tests/setup/vitest.setup.js`). Not deleted (no per-instance owner approval for deletion).
+Delete it if you want a clean tree.
+
+**Still not done:** Supabase pull/push, Tauri/Capacitor builds, accented-contrast decision for
+`--color-accent` on dark, Yjs collab, `.env.example` doc drift (still describes gemini-web2api).
