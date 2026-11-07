@@ -9,7 +9,7 @@
  *    `syncEngine.js` is dynamically imported inside initSync() because it
  *    pulls in `../../data/store.js` (IndexedDB) and `./offlineQueue.js`.
  *    `supabaseClient.js` is dynamically imported inside startSync() because
- *    it reads `import.meta.env` and `require()`s `@supabase/supabase-js`,
+ *    it reads `import.meta.env` and talks to Supabase PostgREST over fetch,
  *    neither of which exist in a bare Node ESM context.
  *  - No static `import` from supabaseClient.js, syncEngine.js, or
  *    @supabase/supabase-js at module top level.
@@ -49,6 +49,7 @@ export async function initSync(opts) {
   engineInstance = new Ctor({
     getLocalState: opts.getLocalState,
     applyRemoteState: opts.applyRemoteState,
+    remote: opts.remote || null,
   });
   engineCtor = Ctor;
 
@@ -75,8 +76,14 @@ export async function startSync() {
   // its startSync after ensuring the Supabase client is reachable.
   try {
     const clientMod = await import('./supabaseClient.js');
-    // This validates env vars AND package presence; throws if either is missing.
-    clientMod.initSupabaseClient();
+    // Validates env vars; throws if they are missing.
+    const client = clientMod.initSupabaseClient();
+
+    // Wire the real PostgREST adapter so cloud sync actually pushes and pulls.
+    if (!engineInstance.remote) {
+      const { createRemoteAdapter } = await import('./remoteAdapter.js');
+      engineInstance.setRemote(createRemoteAdapter({ client }));
+    }
   } catch (e) {
     const msg = e?.message || String(e);
     engineInstance.status.error = msg;

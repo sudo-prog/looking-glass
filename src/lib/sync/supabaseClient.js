@@ -1,53 +1,101 @@
 /**
- * LOOKING GLASS — Supabase Client (Lazy Singleton)
+ * LOOKING GLASS — Supabase REST client (lazy singleton, ESM-safe)
+ *
  * Reads VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY from import.meta.env.
- * Throws a clear error if not set (to avoid silent failures).
- * Does not create a client at module level to allow building without env vars.
+ * Talks to Supabase PostgREST over fetch — no @supabase/supabase-js dependency,
+ * no CommonJS require(), so the module stays import-safe in a bare Node ESM
+ * context and in the Vite browser build.
  */
 
-let supabaseClientInstance = null;
+let clientInstance = null;
+let cachedConfig = null;
+
+function readConfig() {
+  if (cachedConfig) return cachedConfig;
+  const env = (import.meta && import.meta.env) || {};
+  const rawUrl = env.VITE_SUPABASE_URL || '';
+  cachedConfig = {
+    url: String(rawUrl).replace(/\/+$/, ''),
+    anonKey: env.VITE_SUPABASE_ANON_KEY || '',
+  };
+  return cachedConfig;
+}
 
 /**
- * Initialize and return the Supabase client.
- * @returns {Object} The Supabase client instance
+ * True when both Supabase env vars are present. Never throws.
+ * @returns {boolean}
+ */
+export function isSupabaseConfigured() {
+  const { url, anonKey } = readConfig();
+  return Boolean(url && anonKey);
+}
+
+/**
+ * Initialise and return the REST client (synchronous by design).
+ * @returns {{ url: string, anonKey: string, rest: Function }}
  * @throws {Error} If environment variables are missing
  */
 export function initSupabaseClient() {
-  if (supabaseClientInstance) {
-    return supabaseClientInstance;
-  }
+  if (clientInstance) return clientInstance;
 
-  const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY } = import.meta.env;
-
-  if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
+  const { url, anonKey } = readConfig();
+  if (!url || !anonKey) {
     throw new Error(
       'Missing Supabase environment variables. ' +
       'Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.'
     );
   }
 
-  // Dynamically import supabase to avoid bundling it if not used
-  // Note: In a real build, we would rely on the dependency being present.
-  // We are assuming the user will install @supabase/supabase-js
-  // For now, we'll create a placeholder that throws if not installed.
-  // In practice, we would do: import { createClient } from '@supabase/supabase-js'
-  // But to keep the module import-safe, we wrap the import in a try/catch and throw a helpful error.
-  try {
-    const { createClient } = require('@supabase/supabase-js');
-    supabaseClientInstance = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY);
-  } catch (e) {
-    throw new Error(
-      '@supabase/supabase-js is not installed. ' +
-      'Please install it with: pnpm add @supabase/supabase-js'
-    );
-  }
+  clientInstance = {
+    url,
+    anonKey,
 
-  return supabaseClientInstance;
+    /**
+     * Perform a PostgREST request against the project.
+     * @param {string} path - e.g. '/canvases?select=*'
+     * @param {{method?: string, body?: any, headers?: Object, query?: Object}} [opts]
+     * @returns {Promise<any>}
+     */
+    async rest(path, { method = 'GET', body, headers = {}, query } = {}) {
+      const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
+      const requestHeaders = {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+        ...headers,
+      };
+      if (method === 'POST' || method === 'PATCH') {
+        requestHeaders.Prefer = requestHeaders.Prefer || 'resolution=merge-duplicates,return=representation';
+      }
+
+      const res = await fetch(`${url}/rest/v1${path}${qs}`, {
+        method,
+        headers: requestHeaders,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Supabase REST ${res.status}: ${text}`);
+      }
+      if (res.status === 204) return null;
+      const text = await res.text();
+      if (!text) return null;
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    },
+  };
+
+  return clientInstance;
 }
 
 /**
- * Reset the client (mainly for testing)
+ * Reset the client (mainly for testing).
  */
 export function resetSupabaseClient() {
-  supabaseClientInstance = null;
+  clientInstance = null;
+  cachedConfig = null;
 }
