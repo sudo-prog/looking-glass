@@ -74,6 +74,10 @@ export const versionStore = {
     const versionId = `${canvasId}-${Date.now()}`;
     const version   = {
       id: versionId,
+      // BUG FIX: the 'canvas_id' index is what listVersions() queries, but
+      // records were only ever written with the camelCase key, so the index
+      // never matched and the timeline always rendered "No saved versions".
+      canvas_id: canvasId,
       canvasId,
       snapshot: JSON.parse(JSON.stringify(snapshot)), // ensure plain JSON
       meta: {
@@ -88,7 +92,12 @@ export const versionStore = {
   async listVersions(canvasId) {
     const s = await tx('versions');
     const index = s.index('canvas_id');
-    return reqPromise(index.getAll(canvasId));
+    const viaIndex = await reqPromise(index.getAll(canvasId));
+    if (Array.isArray(viaIndex) && viaIndex.length > 0) return viaIndex;
+
+    // Fallback for records written before the canvas_id backfill.
+    const all = await reqPromise(s.getAll());
+    return (all || []).filter((v) => v.canvas_id === canvasId || v.canvasId === canvasId);
   },
 
   async getVersion(id) {

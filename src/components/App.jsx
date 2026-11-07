@@ -27,6 +27,8 @@ import LiquidOrb from '../ui/LiquidOrb.jsx';
 import { OnboardingTour } from '../ui/OnboardingTour.jsx';
 import { ImmichPanel } from '../ui/ImmichPanel.jsx';
 import VersionTimeline from '../history/VersionTimeline.jsx';
+import { createAutosave } from '../history/versionAutosave.js';
+import { versionStore as historyVersionStore } from '../history/VersionStore.js';
 import TokenPreviewPanel from '../ui/TokenPreviewPanel.jsx';
 import PluginHost from '../plugins/PluginHost.jsx';
 import * as PluginRegistry from '../plugins/PluginRegistry.js';
@@ -122,6 +124,30 @@ export function App() {
       })();
     }
   }, [init, items.length, hasSeenOnboarding, seedDemoCanvas]);
+
+  // Snapshot autosave — the version timeline has no history without this.
+  useEffect(() => {
+    if (!canvasId) return undefined;
+
+    const autosave = createAutosave({
+      canvasId,
+      getSnapshot: () => {
+        const state = useStore.getState();
+        if (!state.items || state.items.length === 0) return null;
+        return {
+          canvasId: state.canvasId,
+          canvasName: state.canvasName,
+          viewport: state.viewport,
+          items: state.items,
+        };
+      },
+      save: (id, snapshot) => historyVersionStore.saveVersion(id, snapshot, { source: 'autosave' }),
+      prune: () => historyVersionStore.pruneVersions(canvasId, 30),
+    });
+
+    autosave.start();
+    return () => autosave.dispose();
+  }, [canvasId]);
 
   // Keyboard shortcuts
   useEffect(() => {

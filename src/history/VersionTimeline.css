@@ -158,3 +158,112 @@
   opacity: var(--state-disabled-opacity);
   cursor: not-allowed;
 }
+.version-timeline-item--selected {
+  border-color: var(--color-border-active);
+}
+
+.version-timeline-select {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-2);
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.version-timeline-select:hover {
+  background: var(--state-hover);
+}
+
+.version-timeline-select:focus {
+  outline: var(--state-focus-ring);
+  outline-offset: var(--state-focus-offset);
+}
+
+.version-timeline-restore-btn,
+.version-timeline-delete-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.version-diff {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.version-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.version-diff-title {
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.version-diff-summary {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.version-diff-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.version-diff-counts {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.version-diff-added {
+  color: var(--color-success);
+}
+
+.version-diff-removed {
+  color: var(--color-accent);
+}
+
+.version-diff-changed {
+  color: var(--color-warning);
+}
+
+.version-diff-fields,
+.version-diff-removed-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.version-diff-field {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.version-diff-field-names {
+  color: var(--text-primary);
+}
