@@ -65,4 +65,30 @@
 2. Tauri/Capacitor builds (need Rust / @capacitor packages installed locally).
 3. Real accented-contrast decision for `--color-accent` on dark backgrounds.
 4. Collab (Yjs), public scene library/remix, analytics, onboarding tour for Scenes.
-5. `.env.example` still documents the removed gemini-web2api / Cloudflare-tunnel path (doc drift).
+5. ~~`.env.example` still documents the removed gemini-web2api / Cloudflare-tunnel path (doc drift).~~
+   **FIXED 2026-11-09** — the Cloudflare-tunnel section was replaced with an accurate
+   "production endpoint" note.
+
+> Items 1 and 3 above are **closed** as of 2026-11-09: Supabase pull/push landed in `d28882c6`
+> and version history in `72bbe962` (both on `integrate/lg-nightly-20261108`).
+
+## 2026-11-09 overnight pass — branch `integrate/lg-nightly-20261108` (pushed to origin, `13e0451f`)
+Verified by the overnight supervisor's own runs: `vite build` EXIT 0 · vitest 21 files / 240 tests.
+
+- [x] Scenes: shareable scene links — `src/lib/scenes/sceneShare.js` (base64url `lg1.` codec,
+  `buildShareUrl`/`readSceneFromUrl`, validateScene-gated; unicode/emoji round-trip verified)
+- [x] Scenes: starter scene library — `src/lib/scenes/sceneLibrary.js` (4 wellness scenes;
+  `instantiateStarterScene` deep-clones with fresh unique ids, honours an injected idFactory)
+- [x] Scenes: share/library dialogs — `src/ui/SceneShareModal.jsx`, `src/ui/SceneLibraryPanel.jsx`
+  (design tokens only, ≥44px targets, `aria-modal`, react-hot-toast; no alert/confirm/window.open)
+- [x] Tests: +15 cases (sceneShare 9, sceneLibrary 6)
+- [ ] **ScenesWorkspace wiring — NOT DONE.** Two delegated attempts failed (attempt 1 corrupted
+  `src/ui/ScenesWorkspace.jsx`; attempt 2 patched only part of it). Per the duplicate-failure bound
+  the node was halted and the file reverted to HEAD. **The three modules above ship UNWIRED** —
+  nothing in `src/` imports them yet.
+- [ ] `src/lib/scenes/sceneExport.js` (`toReactFramerMotion`/`toCursorPrompt`) — **WITHHELD from the
+  commit.** Review found the generated component references an undeclared `el`, so the exported
+  component is not runnable. File left on disk (untracked) for a follow-up fix.
+- [ ] Accent contrast (`#D71921` on `#0A0A0A` = 3.82:1) — still an owner decision, unchanged.
+- [ ] Tauri/Capacitor builds, Yjs collab (needs a new dependency), analytics/usage insights,
+  public gallery page, Phase 6 launch-readiness — untouched.

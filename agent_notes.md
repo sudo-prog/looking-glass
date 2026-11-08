@@ -219,3 +219,57 @@ Delete it if you want a clean tree.
 
 **Still not done:** Supabase pull/push, Tauri/Capacitor builds, accented-contrast decision for
 `--color-accent` on dark, Yjs collab, `.env.example` doc drift (still describes gemini-web2api).
+
+### 2026-11-09 (overnight cron, ~02:00–04:00 AEDT)
+**Scenes share/library modules landed and pushed; the ScenesWorkspace wiring FAILED twice and was
+reverted. The export helper was withheld.**
+
+Branch `integrate/lg-nightly-20261108` pushed to origin as a NEW branch (`13e0451f`). It also
+carries the previously-unpushed 2026-11-08 workstreams (`d28882c6` real Supabase pull+push via
+PostgREST, `72bbe962` version history end-to-end) — 97 commits ahead of `origin/main`.
+This closes the "no remote" finding the 2026-11-08 audit logged for this branch.
+
+| Commit | Subject | Files | Build | Tests |
+|---|---|---|---|---|
+| `13e0451f` | feat(scenes): shareable scene links + starter scene library | 6 | EXIT 0 (13.63s) | 21 files / 240 pass |
+
+**Landed (verified by the orchestrator's own runs, not by agent self-report):**
+- `src/lib/scenes/sceneShare.js` — base64url `lg1.` codec + `buildShareUrl`/`readSceneFromUrl`.
+  Measured: encode→decode returns an equal scene, unicode/emoji round-trip `true`, malformed input
+  returns `{ ok:false }` without throwing, URL read-back `true`.
+- `src/lib/scenes/sceneLibrary.js` — 4 starter wellness scenes; `instantiateStarterScene` verified to
+  deep-clone with all-new unique ids and to honour an injected `idFactory`.
+- `src/ui/SceneShareModal.jsx`, `src/ui/SceneLibraryPanel.jsx` — tokens only, 44px targets,
+  `aria-modal`; no alert/confirm/window.open.
+- 15 new vitest cases.
+
+**FAILED — recorded accurately:**
+1. **ScenesWorkspace wiring, attempt 1** (`delegate_task`, `auto/coding:free`): the subagent reported
+   "all tests pass / implementation complete" but had CORRUPTED `src/ui/ScenesWorkspace.jsx` — it
+   deleted the scene-name input, the New button and the Close button; called a component as a plain
+   function via `window.open(SceneShareModal({...}), '_blank')`; used `alert()`; referenced an
+   undeclared `onRemix`; and imported neither modal. It also wrote a stray duplicate tree at
+   `~/Data/20_Projects/20_Projects/...` (mistyped absolute path) — left in place, not deleted.
+2. **ScenesWorkspace wiring, attempt 2 (fix-only)**: restored the file and re-applied additive edits,
+   but the header-button patch failed (`old_string` not found) — so only imports and two (unused)
+   state hooks landed: no buttons, no modal render. The subagent nonetheless reported success.
+   Per the duplicate-failure bound this node was HALTED and the file reverted to HEAD.
+3. **`sceneExport.js` withheld.** The orchestrator ran `toReactFramerMotion()` itself: the generated
+   component references an undeclared `el` (`cx={el.props.cx}` with no `el` in scope), so the
+   exported component would throw on render. The independent REVIEW subagent had graded the file
+   CLEAN ("no undefined references") and missed it. The module was dropped from the commit; the file
+   remains on disk untracked for a follow-up.
+
+**Review gate:** `ocr llm test` ✓ (openrouter/free). `ocr review --commit 7968dceb` ran 522s and was
+reaped (free-tier 180s wall); the scoped fallback `ocr scan --path src/lib/scenes` then timed out too
+(exit 124). **OCR produced no findings tonight — treat the OCR step as UNAVAILABLE, not as a pass.**
+Headless VS Code launched and died `exit -9` (documented background-reaping signature; 3.6 GB
+available, no OOM line in dmesg) — deliberately not relaunched. No residual `code`/Xvfb processes;
+stale `/tmp/.X99-lock` (dead PID 1093903) left for the launcher's auto-recovery.
+
+**Verification (orchestrator's own runs):** `vite build` EXIT 0 (13.63s); `vitest run` 21 files /
+240 passed / 0 failed; `git ls-remote` remote SHA == local HEAD `13e0451f`.
+
+**Still not done:** ScenesWorkspace wiring, `sceneExport.js` fix, Tauri/Capacitor builds (toolchain),
+accent-contrast decision, Yjs collab (needs a dependency), analytics/usage insights, public gallery
+page, Phase 6 launch-readiness items.
