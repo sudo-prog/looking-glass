@@ -1,9 +1,16 @@
 // src/lib/scenes/sceneExport.js
 
+// Element kinds that can be emitted as motion.* JSX nodes.
+const EXPORTABLE_KINDS = ['rect', 'circle', 'ellipse', 'line', 'path', 'text'];
+
 function sanitizeComponentName(name) {
+
   if (!name) return 'Scene';
   const cleaned = String(name).replace(/[^a-zA-Z0-9]/g, '');
   if (!cleaned) return 'Scene';
+  // A leading digit yields an illegal identifier (e.g. "2x4 Grid" ->
+  // `function 2x4Grid()`), a syntax error in the exported component.
+  if (/^[0-9]/.test(cleaned)) return 'Scene' + cleaned;
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
@@ -46,7 +53,7 @@ function motionProps(el) {
       add('y2', p.y2);
       add('stroke', p.stroke);
       add('strokeWidth', p.strokeWidth);
-      add('strokeLinecap', 'round');
+      add('strokeLinecap', p.strokeLinecap === undefined ? 'round' : p.strokeLinecap);
       break;
     case 'path':
       add('d', p.d);
@@ -70,6 +77,7 @@ export function toReactFramerMotion(scene) {
   const elements = (scene && scene.elements) || [];
 
   const nodeLines = elements
+    .filter((el) => EXPORTABLE_KINDS.indexOf(el.kind) !== -1)
     .map((el) => {
       const parts = motionProps(el);
       const attrs = parts.length ? ' ' + parts.join(' ') : '';

@@ -136,4 +136,24 @@ describe('sceneExport', () => {
     expect(out).toContain('fade');
     expect(out).toContain('pulse');
   });
+
+  it('sanitises a leading digit into a legal identifier (2x4 Grid -> Scene2x4Grid)', () => {
+    const out = toReactFramerMotion({ id: 's', name: '2x4 Grid', elements: [] });
+    expect(out).toContain('function Scene2x4Grid()');
+    expect(out).toContain('export default Scene2x4Grid;');
+    expect(/function\s+[0-9]/.test(out)).toBe(false);
+  });
+
+  it('skips elements whose kind is not exportable', () => {
+    const out = toReactFramerMotion({
+      id: 's',
+      name: 'Weird',
+      elements: [
+        { id: 'ok', kind: 'circle', props: { cx: 1, cy: 2, r: 3, fill: '#fff' } },
+        { id: 'bad', kind: 'script', props: {} },
+      ],
+    });
+    expect(out).toContain('motion.circle');
+    expect(out).not.toContain('motion.script');
+  });
 });

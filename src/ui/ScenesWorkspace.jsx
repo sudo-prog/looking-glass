@@ -19,6 +19,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, FilmStrip, Plus } from '@phosphor-icons/react';
+import { toast } from 'react-hot-toast';
 import SvgElementLibrary from './SvgElementLibrary.jsx';
 import AnimationPresets from './AnimationPresets.jsx';
 import KeyframeTimeline from './KeyframeTimeline.jsx';
@@ -68,7 +69,16 @@ function renderSvgElement(el, isSelected) {
  *   initialScene {object|null}  Optional scene to open with (e.g. from a share link).
  */
 export default function ScenesWorkspace({ onClose, initialScene = null }) {
-  const [scene, setScene] = useState(() => initialScene || createScene({ name: 'Scene 1' }));
+  const [scene, setScene] = useState(() => {
+    // A scene from a share link is untrusted: normalise through the schema so the
+    // zod defaults populate. A link whose JSON omits meta/elements still passes
+    // validation but would crash on scene.elements.find().
+    if (initialScene) {
+      const result = validateScene(initialScene);
+      if (result.ok) return result.data;
+    }
+    return createScene({ name: 'Scene 1' });
+  });
   const [selectedId, setSelectedId] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -186,6 +196,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
       <div
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
           gap: '12px',
           minHeight: '44px',
@@ -233,12 +244,54 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </button>
         <button
           type="button"
+          onClick={handleExport}
+          aria-label="Copy scene as React and Framer Motion"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          Export
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowLibrary(true)}
+          aria-label="Open starter scene library"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          Library
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowShare(true)}
+          aria-label="Share scene"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-accent)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          Share
+        </button>
+        <button
+          type="button"
           onClick={onClose}
           aria-label="Close scenes workspace"
           title="Close"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px',
-            minWidth: '44px', minHeight: '44px', border: '1px solid var(--color-border)',
+            minWidth: '44px', minHeight: '44px', flexShrink: 0, border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-md, 8px)', background: 'var(--glass-frost)',
             color: 'var(--text-secondary)', cursor: 'pointer',
           }}
