@@ -11,6 +11,9 @@
  * `animation.preset` (via PRESET_VARIANTS from AnimationPresets.jsx). Playing
  * runs a rAF loop that advances `currentTime` (0..1) over `meta.durationMs`,
  * moving the timeline playhead; scrubbing pauses and sets the playhead.
+ *
+ * Phase 5 wiring: Share (base64url link), Library (starter scenes + remix) and
+ * Export (copy as React + Framer Motion) are surfaced as header actions.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -19,8 +22,11 @@ import { X, FilmStrip, Plus } from '@phosphor-icons/react';
 import SvgElementLibrary from './SvgElementLibrary.jsx';
 import AnimationPresets from './AnimationPresets.jsx';
 import KeyframeTimeline from './KeyframeTimeline.jsx';
+import SceneShareModal from './SceneShareModal.jsx';
+import SceneLibraryPanel from './SceneLibraryPanel.jsx';
 import { createScene, createElement, validateScene } from '../lib/sceneSchema.js';
 import { getPresetVariants } from './AnimationPresets.jsx';
+import { toReactFramerMotion } from '../lib/scenes/sceneExport.js';
 
 // ── SVG element renderer ──────────────────────────────────
 
@@ -58,13 +64,16 @@ function renderSvgElement(el, isSelected) {
 
 /**
  * Props:
- *   onClose  {() => void}   Tear down the workspace (clears showScenes in parent).
+ *   onClose      {() => void}   Tear down the workspace (clears showScenes in parent).
+ *   initialScene {object|null}  Optional scene to open with (e.g. from a share link).
  */
-export default function ScenesWorkspace({ onClose }) {
-  const [scene, setScene] = useState(() => createScene({ name: 'Scene 1' }));
+export default function ScenesWorkspace({ onClose, initialScene = null }) {
+  const [scene, setScene] = useState(() => initialScene || createScene({ name: 'Scene 1' }));
   const [selectedId, setSelectedId] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   const rafRef = useRef(null);
 
   const selectedElement = scene.elements.find((e) => e.id === selectedId) || null;
@@ -136,6 +145,25 @@ export default function ScenesWorkspace({ onClose }) {
     setSelectedId(null);
     setCurrentTime(0);
     setPlaying(false);
+  }, []);
+
+  // Export: copy the generated React + Framer Motion component to the clipboard.
+  const handleExport = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(toReactFramerMotion(scene));
+      toast.success('React + Framer Motion copied');
+    } catch (e) {
+      toast.error('Copy failed');
+    }
+  }, [scene]);
+
+  // Remix: replace the working scene with a deep-cloned starter scene.
+  const handleRemix = useCallback((remixed) => {
+    setScene(remixed);
+    setSelectedId(null);
+    setCurrentTime(0);
+    setPlaying(false);
+    setShowLibrary(false);
   }, []);
 
   const activePreset = selectedElement?.animation?.preset || null;
@@ -290,6 +318,12 @@ export default function ScenesWorkspace({ onClose }) {
           />
         </aside>
       </div>
+
+      {/* Share dialog (base64url link codec) */}
+      {showShare && <SceneShareModal scene={scene} onClose={() => setShowShare(false)} />}
+
+      {/* Starter-scene library with one-click remix */}
+      {showLibrary && <SceneLibraryPanel onRemix={handleRemix} onClose={() => setShowLibrary(false)} />}
     </div>
   );
 }

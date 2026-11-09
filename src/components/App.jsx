@@ -33,6 +33,7 @@ import TokenPreviewPanel from '../ui/TokenPreviewPanel.jsx';
 import PluginHost from '../plugins/PluginHost.jsx';
 import * as PluginRegistry from '../plugins/PluginRegistry.js';
 import ScenesWorkspace from '../ui/ScenesWorkspace.jsx';
+import { readSceneFromUrl } from '../lib/scenes/sceneShare.js';
 
 export function App() {
   const initialized = useRef(false);
@@ -109,6 +110,7 @@ export function App() {
   const [showTokens, setShowTokens] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
   const [showScenes, setShowScenes] = useState(false);
+  const [scenesInitialScene, setScenesInitialScene] = useState(null);
 
   // Initialize
   useEffect(() => {
@@ -124,6 +126,15 @@ export function App() {
       })();
     }
   }, [init, items.length, hasSeenOnboarding, seedDemoCanvas]);
+
+  // Receive a shared scene from a `#scene=lg1.<code>` link and open the workspace with it.
+  useEffect(() => {
+    const shared = readSceneFromUrl(window.location.href);
+    if (shared && shared.ok && shared.scene) {
+      setScenesInitialScene(shared.scene);
+      setShowScenes(true);
+    }
+  }, []);
 
   // Snapshot autosave — the version timeline has no history without this.
   useEffect(() => {
@@ -942,7 +953,13 @@ export function App() {
       )}
       {/* Scenes Workspace — Phase 3, full-screen overlay */}
       {showScenes && (
-        <ScenesWorkspace onClose={() => setShowScenes(false)} />
+        <ScenesWorkspace
+          initialScene={scenesInitialScene}
+          onClose={() => {
+            setShowScenes(false);
+            setScenesInitialScene(null);
+          }}
+        />
       )}
     </div>
   );
