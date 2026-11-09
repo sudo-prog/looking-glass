@@ -92,3 +92,29 @@ Verified by the overnight supervisor's own runs: `vite build` EXIT 0 · vitest 2
 - [ ] Accent contrast (`#D71921` on `#0A0A0A` = 3.82:1) — still an owner decision, unchanged.
 - [ ] Tauri/Capacitor builds, Yjs collab (needs a new dependency), analytics/usage insights,
   public gallery page, Phase 6 launch-readiness — untouched.
+
+## 2026-11-10 overnight pass — branch `integrate/lg-nightly-20261108` (`ce75a711` + `db336ba2`)
+Verified by the overnight supervisor's own runs: `vite build` EXIT 0 (13.77s) · vitest 21 files / 244 tests.
+
+- [x] **Scenes wiring — DONE.** `src/ui/ScenesWorkspace.jsx` now imports and drives
+  `SceneShareModal`, `SceneLibraryPanel` and `toReactFramerMotion`, exposes Export / Library /
+  Share header actions, and accepts an `initialScene` prop. The two earlier failed attempts did
+  not repeat: every original control (scene-name input, New, Close) is intact.
+- [x] **`sceneExport.js` — DONE and committed** (was withheld for being broken).
+  `toReactFramerMotion()` no longer emits a reference to an out-of-scope `el`; a leading-digit
+  scene name no longer produces an illegal identifier (`2x4 Grid` → `Scene2x4Grid`, re-parsed
+  with `esbuild --loader=jsx`); unknown `kind`s are skipped; an author-supplied `strokeLinecap`
+  is no longer overwritten. Its test now asserts *runnable literal* output (9 cases) — the
+  previous version asserted the bug itself.
+- [x] **Share links can now be OPENED.** `App.jsx` reads `#scene=lg1.<code>` on mount via
+  `readSceneFromUrl()` and opens the workspace with the received scene (cleared on close).
+- [x] **Crash guard on untrusted scene input.** `initialScene` is normalised through
+  `validateScene()`; a link whose JSON omits `meta`/`elements` passes zod validation but
+  previously threw `Cannot read properties of undefined (reading 'find')`. Now falls back to a
+  blank scene.
+- [x] **Mobile-UI:** the new header actions carry `minWidth`/`minHeight: 44px` + `flexShrink: 0`
+  (tap targets cannot be compressed) and the header wraps, so the extra controls cannot overflow
+  at 390px.
+- [ ] Accent contrast (`#D71921` on `#0A0A0A` = 3.82:1) — still an owner decision, unchanged.
+- [ ] Tauri/Capacitor builds (toolchain), Yjs collab (needs a dependency), analytics/usage
+  insights, public gallery page, Phase 6 launch-readiness — untouched.

@@ -273,3 +273,64 @@ stale `/tmp/.X99-lock` (dead PID 1093903) left for the launcher's auto-recovery.
 **Still not done:** ScenesWorkspace wiring, `sceneExport.js` fix, Tauri/Capacitor builds (toolchain),
 accent-contrast decision, Yjs collab (needs a dependency), analytics/usage insights, public gallery
 page, Phase 6 launch-readiness items.
+
+### 2026-11-10 (overnight cron, ~02:00–04:00 AEDT)
+**Scenes share/library/export are now genuinely WIRED, and the crash + codegen bugs the first
+commit silently shipped were caught by the review gate and fixed. Two commits.**
+
+Branch `integrate/lg-nightly-20261108` — `ce75a711` then `db336ba2` (both pushed).
+
+| Commit | Subject | Files | Build | Tests |
+|---|---|---|---|---|
+| `ce75a711` | feat(scenes): wire share/library/export + fix export codegen | 4 | EXIT 0 (15.12s) | 21 / 242 |
+| `db336ba2` | fix(scenes): review-gate fixes — missing wiring, crash guard, export codegen | 3 | EXIT 0 (13.77s) | 21 / 244 |
+
+**Landed (verified by the orchestrator's own runs, not by agent self-report):**
+- `src/lib/scenes/sceneExport.js` — the module withheld from the previous commit (its generated
+  component referenced an out-of-scope `el`, so it threw on render) is fixed and committed. It now
+  emits *literal* attribute values, renders text as a quoted JSX expression container, prefixes a
+  leading-digit name (`2x4 Grid` → `Scene2x4Grid`), skips kinds outside an `EXPORTABLE_KINDS`
+  allowlist, and no longer forces `strokeLinecap='round'` over an author-supplied value.
+- `src/lib/scenes/__tests__/sceneExport.test.js` — the shipped test **asserted the bug**
+  (`toContain('cx={el.props.cx}')`), which is exactly why a prior review graded the file CLEAN.
+  Rewritten to assert runnable literal output with regression guards (5 → 9 cases).
+- `src/ui/ScenesWorkspace.jsx` — imports and drives `SceneShareModal`, `SceneLibraryPanel` and
+  `toReactFramerMotion`; Export / Library / Share header actions; `initialScene` prop.
+- `src/components/App.jsx` — reads `#scene=lg1.<code>` on mount via `readSceneFromUrl()` so a
+  shared link actually opens the scene (previously nothing read the hash).
+
+**HONESTY GATE — the first commit (`ce75a711`) was INCOMPLETE and every self-report said otherwise:**
+1. The builder subagent returned "completed" while silently DROPPING two pieces of the verbatim
+   brief: the `import { toast } from 'react-hot-toast';` line (while `toast.success`/`toast.error`
+   were called → ReferenceError on Export click) and all three header buttons (Export/Library/
+   Share → the wired modals could never be opened). **The build passed**, because an undeclared
+   global is not a build error and missing JSX is valid JSX.
+2. My own first verification was **too coarse** and gave a false all-clear: a combined
+   `grep -c "New\|Library\|Share\|Export"` matched state/modal lines, not the buttons. The bug
+   was caught by **OCR reading the committed artifact**, not by me. Fix: grep for the exact
+   tokens a change must introduce, never a loose alternation.
+3. `readSceneFromUrl()` returns the **raw** parsed object while `validateScene()` applies zod
+   *defaults* — so a share link whose JSON omits `meta`/`elements` validates OK and then crashes
+   the workspace with `Cannot read properties of undefined (reading 'find')`. Proven with a
+   minimal scene before fixing; `initialScene` is now normalised through `validateScene()`.
+
+**Review subagent was NON-SUBSTANTIVE and its verdict was NOT relied on.** The dispatched reviewer
+returned `issues_found: 0` with no per-category findings and no evidence lines (it ran 618s). The
+three real blocking defects above — two of them in the very files it claims to have read — were
+found by OCR and by the orchestrator. Consistent with the standing rule: a review agent's
+"0 blocking" is not evidence.
+
+**OCR findings judged, not blindly applied (13 findings on `ce75a711`):** applied — leading-digit
+identifier, `el.kind` allowlist (defence in depth), `strokeLinecap` precedence. **Rejected as false
+positives:** (a) "`requestAnimationFrame` is called twice, creating two concurrent loops" — the two
+calls are the standard pattern (one kick-off plus the self-reschedule inside `tick`); (b) "`toast`
+never imported"/"header buttons missing" were FALSE for the file OCR thought it read but TRUE for
+the committed artifact, which is how the real defect surfaced. Low-severity notes left alone by
+design: hardcoded `viewBox`, the `rect` `rx=6` default, unused `conventions` option.
+
+**Verification (orchestrator's own runs):** `npx vitest run` 21 files / **244 passed**;
+`npm run build` EXIT 0 (13.77s); the generated export re-parsed with `esbuild --loader=jsx`
+(OK — it was a hard `Syntax error` before the fix); `git show` diff reviewed edit-by-edit.
+
+**Still not done:** Tauri/Capacitor builds (toolchain-gated), accent-contrast decision,
+Yjs collab (needs a dependency), analytics/usage insights, public gallery page, Phase 6.
