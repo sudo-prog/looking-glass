@@ -4,6 +4,11 @@ import {
   toReactFramerMotion,
   toCursorPrompt,
   summariseScene,
+  toSvgMarkup,
+  toLottie,
+  toGsapBundle,
+  toEmbedHtml,
+  minifySvgMarkup,
 } from '../sceneExport.js';
 
 const sampleScene = {
@@ -61,6 +66,57 @@ const textScene = {
   meta: { durationMs: 1000, tags: ['test'] },
 };
 
+const complexScene = {
+  id: 'scene_complex',
+  name: 'Complex Scene',
+  background: 'transparent',
+  elements: [
+    {
+      id: 'el_rect',
+      kind: 'rect',
+      name: 'Box',
+      props: { x: 10, y: 20, width: 100, height: 80, fill: '#D71921' },
+      animation: { preset: 'fade', keyframes: [] },
+    },
+    {
+      id: 'el_circle',
+      kind: 'circle',
+      name: 'Dot',
+      props: { cx: 160, cy: 120, r: 40, fill: '#F5F5F5' },
+      animation: { preset: 'pulse', keyframes: [] },
+    },
+    {
+      id: 'el_ellipse',
+      kind: 'ellipse',
+      name: 'Oval',
+      props: { cx: 80, cy: 80, rx: 30, ry: 20, fill: '#00FF00' },
+      animation: { preset: 'scale-in', keyframes: [] },
+    },
+    {
+      id: 'el_line',
+      kind: 'line',
+      name: 'Line',
+      props: { x1: 0, y1: 0, x2: 100, y2: 100, stroke: '#000', strokeWidth: 2, strokeLinecap: 'round' },
+      animation: { preset: 'slide-up', keyframes: [] },
+    },
+    {
+      id: 'el_path',
+      kind: 'path',
+      name: 'Path',
+      props: { d: 'M10 10 H 90 V 90 H 10 Z', fill: 'none', stroke: '#00F', strokeWidth: 2 },
+      animation: { preset: 'float', keyframes: [] },
+    },
+    {
+      id: 'el_text',
+      kind: 'text',
+      name: 'Label',
+      props: { x: 5, y: 6, fill: '#FFFFFF', fontSize: 24, content: 'Hello <world> & "friends"' },
+      animation: { preset: 'none', keyframes: [] },
+    },
+  ],
+  meta: { durationMs: 3000, tags: ['test'] },
+};
+
 describe('sceneExport', () => {
   it('toReactFramerMotion contains required tokens', () => {
     const out = toReactFramerMotion(sampleScene);
@@ -68,7 +124,7 @@ describe('sceneExport', () => {
     expect(out).toContain('export default');
     expect(out).toContain('viewBox="0 0 320 240"');
     expect(out).not.toContain('undefined');
-    expect(out.match(/motion\.\w+/g)?.length).toBe(2);
+    expect(out.match(/motion\\.\\w+/g)?.length).toBe(2);
   });
 
   it('component name is sanitised (My Cool Scene! -> MyCoolScene)', () => {
@@ -155,5 +211,321 @@ describe('sceneExport', () => {
     });
     expect(out).toContain('motion.circle');
     expect(out).not.toContain('motion.script');
+  });
+
+  describe('toSvgMarkup', () => {
+    it('returns empty svg document for null/empty scene', () => {
+      expect(toSvgMarkup(null)).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" />');
+      expect(toSvgMarkup({})).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" />');
+      expect(toSvgMarkup({ elements: [] })).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" />');
+    });
+
+    it('contains opening svg tag with xmlns and viewBox', () => {
+      const out = toSvgMarkup(sampleScene);
+      expect(out).toContain('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">');
+    });
+
+    it('every element kind appears in output (rect, circle, ellipse, line, path, text)', () => {
+      const out = toSvgMarkup(complexScene);
+      expect(out).toContain('<rect');
+      expect(out).toContain('<circle');
+      expect(out).toContain('<ellipse');
+      expect(out).toContain('<line');
+      expect(out).toContain('<path');
+      expect(out).toContain('<text');
+    });
+
+    it('escapes special chars in attribute values and text content', () => {
+      const out = toSvgMarkup(textScene);
+      expect(out).toContain('<world>');
+      expect(out).toContain('&');
+      expect(out).toContain('"');
+    });
+
+    it('pulse element gets @keyframes in style block', () => {
+      const out = toSvgMarkup(circleOnlyScene);
+      expect(out).toContain('@keyframes pulse-pulse');
+      expect(out).toContain('animation-name:pulse');
+      expect(out).toContain('animation-duration:2000ms');
+    });
+
+    it('all distinct non-none presets emit keyframes exactly once each', () => {
+      const out = toSvgMarkup(complexScene);
+      expect((out.match(/@keyframes fade-fade/g) || []).length).toBe(1);
+      expect((out.match(/@keyframes pulse-pulse/g) || []).length).toBe(1);
+      expect((out.match(/@keyframes scale-in-scale-in/g) || []).length).toBe(1);
+      expect((out.match(/@keyframes slide-up-slide-up/g) || []).length).toBe(1);
+      expect((out.match(/@keyframes float-float/g) || []).length).toBe(1);
+    });
+
+    it('preset none does not emit keyframes', () => {
+      const out = toSvgMarkup(textScene);
+      expect(out).not.toContain('@keyframes');
+    });
+  });
+
+  describe('toLottie', () => {
+    it('returns valid object with expected top-level keys', () => {
+      const out = toLottie(sampleScene);
+      expect(out.v).toBe('5.7.4');
+      expect(out.fr).toBe(30);
+      expect(out.ip).toBe(0);
+      expect(out.w).toBe(320);
+      expect(out.h).toBe(240);
+      expect(out.nm).toBe('My Cool Scene!');
+      expect(out.ddd).toBe(0);
+      expect(Array.isArray(out.assets)).toBe(true);
+      expect(Array.isArray(out.layers)).toBe(true);
+    });
+
+    it('op equals expected frame count derived from durationMs at 30fps', () => {
+      // 3000ms = 3s * 30fps = 90 frames
+      const out = toLottie(sampleScene);
+      expect(out.op).toBe(90);
+    });
+
+    it('one layer per element', () => {
+      const out = toLottie(complexScene);
+      expect(out.layers.length).toBe(6);
+    });
+
+    it('JSON round-trip deep-equal', () => {
+      const out = toLottie(sampleScene);
+      const roundTrip = JSON.parse(JSON.stringify(out));
+      expect(roundTrip).toEqual(out);
+    });
+
+    it('fade animates opacity (o property)', () => {
+      const out = toLottie(sampleScene);
+      const rectLayer = out.layers.find(l => l.id === 1);
+      expect(rectLayer).toBeDefined();
+      // Check transform keyframes include opacity
+      const k = rectLayer.transform.k;
+      expect(k.some(f => f.o !== undefined)).toBe(true);
+    });
+
+    it('scale-in animates scale (s property)', () => {
+      const scene = {
+        ...sampleScene,
+        elements: [{ id: 'el', kind: 'rect', name: 'Box', props: { x: 0, y: 0, width: 100, height: 100, fill: '#f00' }, animation: { preset: 'scale-in', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(scene);
+      const k = out.layers[0].transform.k;
+      expect(k.some(f => f.s && f.s[0] === 0 && f.s[1] === 0)).toBe(true);
+      expect(k.some(f => f.s && f.s[0] === 100 && f.s[1] === 100)).toBe(true);
+    });
+
+    it('pulse animates scale (s property)', () => {
+      const out = toLottie(circleOnlyScene);
+      const k = out.layers[0].transform.k;
+      expect(k.some(f => f.s && f.s[0] === 100 && f.s[1] === 100)).toBe(true);
+      expect(k.some(f => f.s && f.s[0] === 125 && f.s[1] === 125)).toBe(true);
+    });
+
+    it('float and slide-up animate position (p property)', () => {
+      const floatScene = {
+        id: 's', name: 'F', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 100, cy: 100, r: 10, fill: '#f00' }, animation: { preset: 'float', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(floatScene);
+      const k = out.layers[0].transform.k;
+      expect(k.some(f => f.p && f.p[1] === 80)).toBe(true); // y = cy - 20
+
+      const slideScene = {
+        id: 's', name: 'S', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 100, cy: 100, r: 10, fill: '#f00' }, animation: { preset: 'slide-up', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out2 = toLottie(slideScene);
+      const k2 = out2.layers[0].transform.k;
+      expect(k2.some(f => f.p && f.p[1] === 1000)).toBe(true); // starts off screen
+      expect(k2.some(f => f.p && f.p[1] === 100)).toBe(true); // ends at cy
+    });
+
+    it('rect becomes shape group with rect item and fill', () => {
+      const scene = {
+        id: 's', name: 'R', elements: [{ id: 'el', kind: 'rect', name: 'Box', props: { x: 0, y: 0, width: 100, height: 50, fill: '#abc' }, animation: { preset: 'none', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(scene);
+      expect(out.layers[0].layers.some(l => l.ty === 'rect')).toBe(true);
+    });
+
+    it('circle/ellipse become shape group with ellipse path', () => {
+      const scene = {
+        id: 's', name: 'C', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 50, cy: 50, r: 25, fill: '#abc' }, animation: { preset: 'none', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(scene);
+      expect(out.layers[0].layers[0].shapes[0].d).toContain('a25,25');
+    });
+
+    it('path becomes shape group with path item from props.d', () => {
+      const scene = {
+        id: 's', name: 'P', elements: [{ id: 'el', kind: 'path', name: 'Path', props: { d: 'M0 0 L100 100', fill: 'none', stroke: '#f00' }, animation: { preset: 'none', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(scene);
+      expect(out.layers[0].layers[0].shapes[0].d).toBe('M0 0 L100 100');
+    });
+
+    it('text becomes text layer (ty 5) with minimal t object', () => {
+      const scene = {
+        id: 's', name: 'T', elements: [{ id: 'el', kind: 'text', name: 'Label', props: { x: 0, y: 0, content: 'Hi', fill: '#fff', fontSize: 24 }, animation: { preset: 'none', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(scene);
+      expect(out.layers[0].ty).toBe(5);
+      expect(out.layers[0].text).toBe('Hi');
+    });
+
+    it('line becomes thin rect item with comment documenting approximation', () => {
+      const scene = {
+        id: 's', name: 'L', elements: [{ id: 'el', kind: 'line', name: 'Line', props: { x1: 0, y1: 0, x2: 100, y2: 100, stroke: '#000', strokeWidth: 2 }, animation: { preset: 'none', keyframes: [] }],
+        meta: { durationMs: 1000 },
+      };
+      const out = toLottie(scene);
+      expect(out.layers[0].shapes[0].ty).toBe('rect');
+      expect(out.layers[0].shapes[0].h).toBe(1);
+    });
+
+    it('empty scene returns valid minimal object', () => {
+      const out = toLottie(null);
+      expect(out.layers.length).toBe(0);
+      expect(out.op).toBe(1);
+    });
+  });
+
+  describe('toGsapBundle', () => {
+    it('returns a string', () => {
+      const out = toGsapBundle(sampleScene);
+      expect(typeof out).toBe('string');
+    });
+
+    it('module is parseable (using Function constructor)', () => {
+      const out = toGsapBundle(sampleScene);
+      const fn = new Function(out);
+      expect(typeof fn).toBe('function');
+    });
+
+    it('contains gsap.timeline', () => {
+      const out = toGsapBundle(sampleScene);
+      expect(out).toContain('gsap.timeline');
+    });
+
+    it('contains no el.props or bare {el. token', () => {
+      const out = toGsapBundle(sampleScene);
+      expect(out).not.toContain('el.props');
+      expect(out).not.toContain('{el.');
+    });
+
+    it('contains the scene name and duration', () => {
+      const out = toGsapBundle(sampleScene);
+      expect(out).toContain('3000');
+    });
+
+    it('generated module exports renderScene function', () => {
+      const out = toGsapBundle(sampleScene);
+      expect(out).toContain('export function renderScene');
+    });
+  });
+
+  describe('toEmbedHtml', () => {
+    it('returns object with html and srcdoc keys', () => {
+      const out = toEmbedHtml(sampleScene);
+      expect(out).toHaveProperty('html');
+      expect(out).toHaveProperty('srcdoc');
+      expect(typeof out.html).toBe('string');
+      expect(typeof out.srcdoc).toBe('string');
+    });
+
+    it('html contains doctype, inline style, inline svg', () => {
+      const out = toEmbedHtml(sampleScene);
+      expect(out.html).toContain('<!doctype html>');
+      expect(out.html).toContain('<style></style>');
+      expect(out.html).toContain('<svg');
+      expect(out.html).toContain('xmlns="http://www.w3.org/2000/svg"');
+    });
+
+    it('html contains no external script tags or remote URLs', () => {
+      const out = toEmbedHtml(sampleScene);
+      expect(out.html).not.toContain('<script src=');
+      expect(out.html).not.toContain('http://');
+      expect(out.html).not.toContain('https://');
+    });
+
+    it('srcdoc has escaped ampersand and double-quote', () => {
+      const out = toEmbedHtml(textScene);
+      expect(out.srcdoc).toContain('&');
+      expect(out.srcdoc).toContain('\"');
+      expect(out.srcdoc).not.toContain('&\"'); // no raw double quote
+    });
+
+    it('srcdoc also contains the xmlns namespace', () => {
+      const out = toEmbedHtml(sampleScene);
+      expect(out.srcdoc).toContain('xmlns="http://www.w3.org/2000/svg"');
+    });
+
+    it('empty scene returns valid empty document', () => {
+      const out = toEmbedHtml(null);
+      expect(out.html).toContain('<!doctype html>');
+      expect(out.html).toContain('<svg');
+    });
+  });
+
+  describe('minifySvgMarkup', () => {
+    it('idempotent: minify(minify(x)) === minify(x)', () => {
+      const input = '<svg>  <rect x="1" />  </svg>';
+      const once = minifySvgMarkup(input);
+      const twice = minifySvgMarkup(once);
+      expect(twice).toBe(once);
+    });
+
+    it('strips HTML comments', () => {
+      const input = '<svg><!-- comment --><rect/></svg>';
+      const out = minifySvgMarkup(input);
+      expect(out).not.toContain('<!--');
+      expect(out).toBe('<svg><rect/></svg>');
+    });
+
+    it('collapses whitespace between tags to single space', () => {
+      const input = '<svg>   <rect/>   <circle/>   </svg>';
+      const out = minifySvgMarkup(input);
+      expect(out).toBe('<svg> <rect/> <circle/> </svg>');
+    });
+
+    it('trims whitespace either side of angle brackets', () => {
+      const input = '<svg > < rect /> </svg >';
+      const out = minifySvgMarkup(input);
+      expect(out).toBe('<svg> <rect/> </svg>');
+    });
+
+    it('does not alter tag or attribute names', () => {
+      const input = '<svg><customTag myAttr="value"/></svg>';
+      const out = minifySvgMarkup(input);
+      expect(out).toContain('customTag');
+      expect(out).toContain('myAttr');
+    });
+
+    it('non-string input returns empty string', () => {
+      expect(minifySvgMarkup(null)).toBe('');
+      expect(minifySvgMarkup(undefined)).toBe('');
+      expect(minifySvgMarkup(123)).toBe('');
+      expect(minifySvgMarkup({})).toBe('');
+      expect(minifySvgMarkup([])).toBe('');
+    });
+
+    it('handles simple SVG with mixed content', () => {
+      const input = '<svg><!-- comment --><rect/></svg>';
+      const out = minifySvgMarkup(input);
+      expect(out).not.toContain('<!--');
+      expect(out).toBe('<svg><rect/></svg>');
+    });
+  });
+
+  // ===== REGRESSION TESTS =====
+  it('toReactFramerMotion output still contains no el.props (regression guard)', () => {
+    const out = toReactFramerMotion(sampleScene);
+    expect(out).not.toContain('el.props');
   });
 });
