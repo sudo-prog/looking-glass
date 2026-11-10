@@ -307,7 +307,7 @@ describe('sceneExport', () => {
     it('scale-in animates scale (s property)', () => {
       const scene = {
         ...sampleScene,
-        elements: [{ id: 'el', kind: 'rect', name: 'Box', props: { x: 0, y: 0, width: 100, height: 100, fill: '#f00' }, animation: { preset: 'scale-in', keyframes: [] }],
+        elements: [{ id: 'el', kind: 'rect', name: 'Box', props: { x: 0, y: 0, width: 100, height: 100, fill: '#f00' }, animation: { preset: 'scale-in', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
@@ -325,7 +325,7 @@ describe('sceneExport', () => {
 
     it('float and slide-up animate position (p property)', () => {
       const floatScene = {
-        id: 's', name: 'F', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 100, cy: 100, r: 10, fill: '#f00' }, animation: { preset: 'float', keyframes: [] }],
+        id: 's', name: 'F', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 100, cy: 100, r: 10, fill: '#f00' }, animation: { preset: 'float', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(floatScene);
@@ -333,7 +333,7 @@ describe('sceneExport', () => {
       expect(k.some(f => f.p && f.p[1] === 80)).toBe(true); // y = cy - 20
 
       const slideScene = {
-        id: 's', name: 'S', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 100, cy: 100, r: 10, fill: '#f00' }, animation: { preset: 'slide-up', keyframes: [] }],
+        id: 's', name: 'S', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 100, cy: 100, r: 10, fill: '#f00' }, animation: { preset: 'slide-up', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out2 = toLottie(slideScene);
@@ -344,7 +344,7 @@ describe('sceneExport', () => {
 
     it('rect becomes shape group with rect item and fill', () => {
       const scene = {
-        id: 's', name: 'R', elements: [{ id: 'el', kind: 'rect', name: 'Box', props: { x: 0, y: 0, width: 100, height: 50, fill: '#abc' }, animation: { preset: 'none', keyframes: [] }],
+        id: 's', name: 'R', elements: [{ id: 'el', kind: 'rect', name: 'Box', props: { x: 0, y: 0, width: 100, height: 50, fill: '#abc' }, animation: { preset: 'none', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
@@ -353,7 +353,7 @@ describe('sceneExport', () => {
 
     it('circle/ellipse become shape group with ellipse path', () => {
       const scene = {
-        id: 's', name: 'C', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 50, cy: 50, r: 25, fill: '#abc' }, animation: { preset: 'none', keyframes: [] }],
+        id: 's', name: 'C', elements: [{ id: 'el', kind: 'circle', name: 'Dot', props: { cx: 50, cy: 50, r: 25, fill: '#abc' }, animation: { preset: 'none', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
@@ -362,7 +362,7 @@ describe('sceneExport', () => {
 
     it('path becomes shape group with path item from props.d', () => {
       const scene = {
-        id: 's', name: 'P', elements: [{ id: 'el', kind: 'path', name: 'Path', props: { d: 'M0 0 L100 100', fill: 'none', stroke: '#f00' }, animation: { preset: 'none', keyframes: [] }],
+        id: 's', name: 'P', elements: [{ id: 'el', kind: 'path', name: 'Path', props: { d: 'M0 0 L100 100', fill: 'none', stroke: '#f00' }, animation: { preset: 'none', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
@@ -371,7 +371,7 @@ describe('sceneExport', () => {
 
     it('text becomes text layer (ty 5) with minimal t object', () => {
       const scene = {
-        id: 's', name: 'T', elements: [{ id: 'el', kind: 'text', name: 'Label', props: { x: 0, y: 0, content: 'Hi', fill: '#fff', fontSize: 24 }, animation: { preset: 'none', keyframes: [] }],
+        id: 's', name: 'T', elements: [{ id: 'el', kind: 'text', name: 'Label', props: { x: 0, y: 0, content: 'Hi', fill: '#fff', fontSize: 24 }, animation: { preset: 'none', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
@@ -381,7 +381,7 @@ describe('sceneExport', () => {
 
     it('line becomes thin rect item with comment documenting approximation', () => {
       const scene = {
-        id: 's', name: 'L', elements: [{ id: 'el', kind: 'line', name: 'Line', props: { x1: 0, y1: 0, x2: 100, y2: 100, stroke: '#000', strokeWidth: 2 }, animation: { preset: 'none', keyframes: [] }],
+        id: 's', name: 'L', elements: [{ id: 'el', kind: 'line', name: 'Line', props: { x1: 0, y1: 0, x2: 100, y2: 100, stroke: '#000', strokeWidth: 2 }, animation: { preset: 'none', keyframes: [] } }],
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);

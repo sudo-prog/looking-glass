@@ -133,6 +133,81 @@ function getElements(scene) {
   return scene.elements;
 }
 
+export function toReactFramerMotion(scene) {
+  const name = sanitizeComponentName(scene ? scene.name : null);
+  const componentName = name.charAt(0).toUpperCase() + name.slice(1);
+  const elements = (scene && scene.elements) || [];
+
+  const nodeLines = elements
+    .filter((el) => EXPORTABLE_KINDS.indexOf(el.kind) !== -1)
+    .map((el) => {
+      const parts = motionProps(el);
+      const attrs = parts.length ? ' ' + parts.join(' ') : '';
+      if (el.kind === 'text') {
+        const content = (el.props && el.props.content) || '';
+        return [
+          '  <motion.text {...common}' + attrs + '>',
+          '    {' + JSON.stringify(String(content)) + '}',
+          '  </motion.text>',
+        ].join('\n');
+      }
+      return '  <motion.' + el.kind + ' {...common}' + attrs + ' />';
+    })
+    .join('\n');
+
+  const code = [
+    "import { motion } from 'framer-motion';",
+    '',
+    "const common = { initial: 'initial', animate: 'animate' };",
+    '',
+    'function ' + componentName + '() {',
+    '  return (',
+    '    <svg viewBox="0 0 320 240">',
+    nodeLines,
+    '    </svg>',
+    '  );',
+    '}',
+    '',
+    'export default ' + componentName + ';',
+    '',
+  ].join('\n');
+
+  return code;
+}
+
+export function toCursorPrompt(scene, { conventions } = {}) {
+  const preamble = 'You are editing LOOKING GLASS.\n';
+  const projectConventions = [
+    'Project conventions: React 18 + Vite + plain JS.',
+    '2-space indent, single quotes, semicolons.',
+    'Design tokens: var(--color-*), var(--radius-md), var(--glass-frost), var(--font-ui).',
+    '44px minimum tap targets, no gradients or shadows outside glass.',
+  ].join('\n');
+
+  const jsonBlock = '```json\n' + JSON.stringify(scene, null, 2) + '\n```';
+
+  const instructions = [
+    'Open the SceneShareModal to share this scene via a link.',
+    'Use the SceneLibraryPanel to remix any starter scene with the "Remix" button.',
+    'Copy the scene JSON into your own workspace using the Cursor prompt for quick edits.',
+  ].join('\n');
+
+  return preamble + projectConventions + '\n' + jsonBlock + '\n' + instructions;
+}
+
+export function summariseScene(scene) {
+  const elementCount = (scene && scene.elements && scene.elements.length) || 0;
+  const durationMs = (scene && scene.meta && scene.meta.durationMs) || 3000;
+  const presets = [];
+  for (const el of (scene && scene.elements) || []) {
+    const preset = (el && el.animation && el.animation.preset) || 'none';
+    if (presets.indexOf(preset) === -1) presets.push(preset);
+  }
+  const presetStr = presets.join(', ');
+  const sceneName = (scene && scene.name) || 'Scene';
+  return sceneName + ' — ' + elementCount + ' elements · ' + durationMs + 'ms · ' + presetStr;
+}
+
 // NEW EXPORT: toSvgMarkup
 export function toSvgMarkup(scene) {
   const elements = getElements(scene);
@@ -141,7 +216,6 @@ export function toSvgMarkup(scene) {
   }
 
   const durationMs = (scene && scene.meta && scene.meta.durationMs) || 3000;
-  const elements = scene.elements || [];
   const presets = new Set();
   for (const el of elements) {
     const preset = (el && el.animation && el.animation.preset) || 'none';
