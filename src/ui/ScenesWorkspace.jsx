@@ -13,7 +13,8 @@
  * moving the timeline playhead; scrubbing pauses and sets the playhead.
  *
  * Phase 5 wiring: Share (base64url link), Library (starter scenes + remix) and
- * Export (copy as React + Framer Motion) are surfaced as header actions.
+ * Export (copy as React + Framer Motion) are surfaced as header actions. The
+ * Gallery panel and the AI enhancer modes are now surfaced as header actions.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -28,6 +29,8 @@ import SceneLibraryPanel from './SceneLibraryPanel.jsx';
 import { createScene, createElement, validateScene } from '../lib/sceneSchema.js';
 import { getPresetVariants } from './AnimationPresets.jsx';
 import { toReactFramerMotion } from '../lib/scenes/sceneExport.js';
+import SceneGalleryPanel from './SceneGalleryPanel.jsx';
+import { ENHANCER_MODES, enhanceScene } from '../lib/scenes/sceneEnhance.js';
 
 // ── SVG element renderer ──────────────────────────────────
 
@@ -84,6 +87,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   const [playing, setPlaying] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showLibrary, setShowLibrary] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
   const rafRef = useRef(null);
 
   const selectedElement = scene.elements.find((e) => e.id === selectedId) || null;
@@ -175,6 +179,23 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
     setPlaying(false);
     setShowLibrary(false);
   }, []);
+
+  // AI scene enhancer: apply one mode to the current scene via the pure helper.
+  const handleEnhance = useCallback((e) => {
+    const modeId = e.target.value;
+    if (!modeId) return;
+    const result = enhanceScene(scene, modeId, { now: Date.now() });
+    if (result.ok) {
+      setScene(result.scene);
+      setSelectedId(null);
+      setCurrentTime(0);
+      setPlaying(false);
+      toast.success('Enhanced: ' + modeId + ' (' + result.changes.length + ' changes)');
+    } else {
+      toast.error(result.error || 'Enhance failed');
+    }
+    e.target.value = '';
+  }, [scene]);
 
   const activePreset = selectedElement?.animation?.preset || null;
 
@@ -272,6 +293,20 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </button>
         <button
           type="button"
+          onClick={() => setShowGallery(true)}
+          aria-label="Open scene gallery"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          Gallery
+        </button>
+        <button
+          type="button"
           onClick={() => setShowShare(true)}
           aria-label="Share scene"
           style={{
@@ -284,6 +319,22 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         >
           Share
         </button>
+        <select
+          aria-label="AI scene enhancer mode"
+          defaultValue=""
+          onChange={handleEnhance}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          <option value="" disabled>Enhance…</option>
+          {ENHANCER_MODES.map((m) => (
+            <option key={m.id} value={m.id}>{m.label}</option>
+          ))}
+        </select>
         <button
           type="button"
           onClick={onClose}
@@ -377,6 +428,11 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
 
       {/* Starter-scene library with one-click remix */}
       {showLibrary && <SceneLibraryPanel onRemix={handleRemix} onClose={() => setShowLibrary(false)} />}
+
+      {/* Public scene gallery */}
+      {showGallery && (
+        <SceneGalleryPanel open scene={scene} onRemix={handleRemix} onClose={() => setShowGallery(false)} />
+      )}
     </div>
   );
 }
