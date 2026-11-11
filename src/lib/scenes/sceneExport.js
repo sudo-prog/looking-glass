@@ -209,6 +209,48 @@ export function summariseScene(scene) {
 }
 
 // NEW EXPORT: toSvgMarkup
+// svgAttrs helper: emits SVG attribute strings with XML-escaped values, one per attribute
+function svgAttrs(el) {
+  const p = el.props || {};
+  const out = [];
+  if (el.kind === 'rect') {
+    if (p.x !== undefined) out.push('x="' + escapeAttributeValue(p.x) + '"');
+    if (p.y !== undefined) out.push('y="' + escapeAttributeValue(p.y) + '"');
+    if (p.width !== undefined) out.push('width="' + escapeAttributeValue(p.width) + '"');
+    if (p.height !== undefined) out.push('height="' + escapeAttributeValue(p.height) + '"');
+    if (p.fill !== undefined) out.push('fill="' + escapeAttributeValue(p.fill) + '"');
+    if (p.rx !== undefined) out.push('rx="' + escapeAttributeValue(p.rx) + '"');
+  } else if (el.kind === 'circle') {
+    if (p.cx !== undefined) out.push('cx="' + escapeAttributeValue(p.cx) + '"');
+    if (p.cy !== undefined) out.push('cy="' + escapeAttributeValue(p.cy) + '"');
+    if (p.r !== undefined) out.push('r="' + escapeAttributeValue(p.r) + '"');
+    if (p.fill !== undefined) out.push('fill="' + escapeAttributeValue(p.fill) + '"');
+  } else if (el.kind === 'ellipse') {
+    if (p.cx !== undefined) out.push('cx="' + escapeAttributeValue(p.cx) + '"');
+    if (p.cy !== undefined) out.push('cy="' + escapeAttributeValue(p.cy) + '"');
+    if (p.rx !== undefined) out.push('rx="' + escapeAttributeValue(p.rx) + '"');
+    if (p.ry !== undefined) out.push('ry="' + escapeAttributeValue(p.ry) + '"');
+    if (p.fill !== undefined) out.push('fill="' + escapeAttributeValue(p.fill) + '"');
+  } else if (el.kind === 'line') {
+    if (p.x1 !== undefined) out.push('x1="' + escapeAttributeValue(p.x1) + '"');
+    if (p.y1 !== undefined) out.push('y1="' + escapeAttributeValue(p.y1) + '"');
+    if (p.x2 !== undefined) out.push('x2="' + escapeAttributeValue(p.x2) + '"');
+    if (p.y2 !== undefined) out.push('y2="' + escapeAttributeValue(p.y2) + '"');
+    if (p.stroke !== undefined) out.push('stroke="' + escapeAttributeValue(p.stroke) + '"');
+    if (p.strokeWidth !== undefined) out.push('stroke-width="' + escapeAttributeValue(p.strokeWidth) + '"');
+    if (p.strokeLinecap !== undefined) out.push('stroke-linecap="' + escapeAttributeValue(p.strokeLinecap) + '"');
+  } else if (el.kind === 'path') {
+    if (p.d !== undefined) out.push('d="' + escapeAttributeValue(p.d) + '"');
+    if (p.fill !== undefined) out.push('fill="' + escapeAttributeValue(p.fill) + '"');
+  } else if (el.kind === 'text') {
+    if (p.x !== undefined) out.push('x="' + escapeAttributeValue(p.x) + '"');
+    if (p.y !== undefined) out.push('y="' + escapeAttributeValue(p.y) + '"');
+    if (p.fill !== undefined) out.push('fill="' + escapeAttributeValue(p.fill) + '"');
+    if (p.fontSize !== undefined) out.push('font-size="' + escapeAttributeValue(p.fontSize) + '"');
+  }
+  return out;
+}
+
 export function toSvgMarkup(scene) {
   const elements = getElements(scene);
   if (elements.length === 0) {
@@ -231,32 +273,19 @@ export function toSvgMarkup(scene) {
 
   const nodeLines = elements.map((el) => {
     const preset = (el && el.animation && el.animation.preset) || 'none';
-    const p = el.props || {};
-    const attrs = motionProps(el);
-    const attrString = attrs.length ? ' ' + attrs.join(' ') : '';
-
-    const escapedAttrs = [];
-    for (const a of attrs) {
-      const match = a.match(/^([a-zA-Z][a-zA-Z0-9]*)=\{\s*(.+?)\s*\}$/);
-      if (match) {
-        const key = match[1];
-        const rawValue = match[2];
-        const escaped = escapeAttributeValue(rawValue);
-        escapedAttrs.push(key + '="' + escaped + '"');
-      } else {
-        escapedAttrs.push(a);
-      }
-    }
-
     const styleAttr = preset !== 'none' ? ' style="animation-name:' + preset + '; animation-duration:' + durationMs + 'ms"' : '';
 
     if (el.kind === 'text') {
       const content = (el.props && el.props.content) || '';
       const escapedContent = escapeTextContent(content);
-      const textEscaped = escapedContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      return '  <text ' + escapedAttrs.join(' ') + ' ' + styleAttr + '>' + textEscaped + '</text>';
+      const attrs = svgAttrs(el);
+      // escapedContent is already fully escaped once
+      return '  <text' + (attrs.length ? ' ' + attrs.join(' ') : '') + styleAttr + '>' + escapedContent + '</text>';
     }
 
+    // Non-text elements: real SVG attributes, XML-escaped (no JSX braces).
+    const attrs = svgAttrs(el);
+    const attrString = attrs.length ? ' ' + attrs.join(' ') : '';
     return '  <' + el.kind + attrString + styleAttr + ' />';
   });
 
@@ -268,7 +297,8 @@ export function toSvgMarkup(scene) {
 export function toLottie(scene) {
   const elements = getElements(scene);
   const durationMs = (scene && scene.meta && scene.meta.durationMs) || 3000;
-  const frames = Math.max(1, Math.ceil(durationMs / 1000 * 30));
+  const op = elements.length === 0 ? 1 : Math.max(1, Math.round(durationMs / 1000 * 30));
+  const frames = op;
 
   const layers = elements.map((el, idx) => {
     const preset = (el && el.animation && el.animation.preset) || 'none';
@@ -334,7 +364,7 @@ export function toLottie(scene) {
           {
             ty: 'el',
             p: { a: 0, k: [ (p.cx || 0), (p.cy || 0) ] },
-            s: { a: 0, k: [ (rx * 2) * 100 / (rx * 2) * 100, (ry * 2) * 100 / (rx * 2) * 100 ] },
+            s: { a: 0, k: [ rx * 2, ry * 2 ] },
             r: { a: 0, k: 0 },
             sh: { a: 0, k: 'M0,0' + 'a' + rx + ',' + ry + ' 0 1,1 ' + (rx * 2) + ',' + 0 + 'a' + rx + ',' + ry + ' 0 1,1 ' + -(rx * 2) + ',' + 0 + 'z' },
             fl: { a: 1, k: [ { t: 1, c: [[1, 1, 1, 1], 100] } ] },
@@ -361,8 +391,24 @@ export function toLottie(scene) {
         transform: { a: 0, k: nestedK }
       };
     } else if (kind === 'line') {
+      // Approximate a line as a thin rect (h is always 1, regardless of strokeWidth).
+      const x1 = p.x1 || 0;
+      const y1 = p.y1 || 0;
+      const x2 = p.x2 || 0;
+      const y2 = p.y2 || 0;
+      const w = Math.abs(x2 - x1);
       layer = {
-        ty: 'line',
+        ty: 'shape',
+        shapes: [
+          {
+            ty: 'rect',
+            w: w,
+            h: 1,
+            x: x1,
+            y: y1,
+            s: [p.stroke || '#000000']
+          }
+        ],
         transform: { a: 0, k: nestedK }
       };
     } else {
@@ -394,13 +440,15 @@ export function toGsapBundle(scene) {
   const durationMs = (scene && scene.meta && scene.meta.durationMs) || 3000;
 
   const moduleBody = [
-    '// gsap-based bundle for scene rendering',
+    '// gsap-based bundle for scene rendering at ' + durationMs + 'ms',
     'import { gsap } from "gsap";',
     '',
     'export function renderScene(container) {',
     '  // build SVG markup into container',
-    '  container.innerHTML = ' + toSvgMarkup(scene) + ';',
+    '  container.innerHTML = ' + JSON.stringify(toSvgMarkup(scene)) + ';',
     '  const tl = gsap.timeline({ paused: false });',
+    '  return tl;',
+    '}',
   ].join('\n');
 
   const code = moduleBody;
@@ -428,33 +476,35 @@ export function minifySvgMarkup(markup) {
   // Strip HTML comments (<!-- ... -->)
   result = result.replace(/<!--[\s\S]*?-->/g, '');
 
-  // Collapse runs of whitespace between tags to a single space
-  result = result.replace(/>\s+</g, '> <');
-
   // Temporarily replace quoted attribute values with placeholders
   const attrValuePlaceholders = [];
   let placeholderCounter = 0;
-
-  // Replace all attribute values (= "...") with placeholders
-  result = result.replace(/=("([^"]*)")/g, (match, quote, value) => {
+  result = result.replace(/="([^"]*)"/g, (match, value) => {
     const placeholder = '__ATTR_VAL_' + placeholderCounter + '__';
     attrValuePlaceholders.push(value);
-    return '=' + quote + placeholder + quote;
+    return '="' + placeholder + '"';
   });
 
-  // Now collapse all runs of whitespace to single space
+  // Trim whitespace immediately after < and before >
+  result = result.replace(/<\s+/g, '<');
+  result = result.replace(/\s+>/g, '>');
+
+  // Remove space before / in self-closing tags
+  result = result.replace(/\s+\/>/g, '/>');
+
+  // Collapse runs of whitespace between closing and opening tags to a single space
+  result = result.replace(/>\s+</g, '> <');
+
+  // Collapse any remaining runs of whitespace to a single space
   result = result.replace(/\s+/g, ' ');
 
   // Trim leading/trailing whitespace
   result = result.trim();
 
-  // Restore attribute values
+  // Restore attribute values (already preserved byte-for-byte)
   for (let i = 0; i < attrValuePlaceholders.length; i++) {
-    result = result.replace('__ATTR_VAL_' + i + '__', attrValuePlaceholders[i]);
+    result = result.replace('="__ATTR_VAL_' + i + '__"', '="' + attrValuePlaceholders[i] + '"');
   }
-
-  // Final: collapse any remaining multiple spaces
-  result = result.replace(/\s+/g, ' ').trim();
 
   return result;
 }

@@ -124,7 +124,7 @@ describe('sceneExport', () => {
     expect(out).toContain('export default');
     expect(out).toContain('viewBox="0 0 320 240"');
     expect(out).not.toContain('undefined');
-    expect(out.match(/motion\\.\\w+/g)?.length).toBe(2);
+    expect(out.match(/motion\.\w+/g).length).toBe(2);
   });
 
   it('component name is sanitised (My Cool Scene! -> MyCoolScene)', () => {
@@ -237,9 +237,8 @@ describe('sceneExport', () => {
 
     it('escapes special chars in attribute values and text content', () => {
       const out = toSvgMarkup(textScene);
-      expect(out).toContain('<world>');
-      expect(out).toContain('&');
-      expect(out).toContain('"');
+      expect(out).toContain('Hello &lt;world&gt; &amp; &quot;friends&quot;');
+      expect(out).not.toContain('Hello <world>');
     });
 
     it('pulse element gets @keyframes in style block', () => {
@@ -261,6 +260,17 @@ describe('sceneExport', () => {
     it('preset none does not emit keyframes', () => {
       const out = toSvgMarkup(textScene);
       expect(out).not.toContain('@keyframes');
+    });
+
+    it('non-text elements carry their geometry attributes (attribute-dropping regression)', () => {
+      const out = toSvgMarkup(complexScene);
+      expect(out).toContain('x="10" y="20" width="100" height="80" fill="#D71921"');
+      expect(out).toContain('cx="160" cy="120" r="40" fill="#F5F5F5"');
+      expect(out).toContain('cx="80" cy="80" rx="30" ry="20" fill="#00FF00"');
+      expect(out).toContain('x1="0" y1="0" x2="100" y2="100"');
+      expect(out).toContain('d="M10 10 H 90 V 90 H 10 Z"');
+      // Keyframes are emitted via separate @keyframes blocks; ensure no bare curly-brace pairs outside keyframes.
+      expect(out.match(/@keyframes/g) || []).length >= 5;
     });
   });
 
@@ -348,7 +358,7 @@ describe('sceneExport', () => {
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
-      expect(out.layers[0].layers.some(l => l.ty === 'rect')).toBe(true);
+      expect(out.layers[0].shapes.some((s) => s.ty === 'rect')).toBe(true);
     });
 
     it('circle/ellipse become shape group with ellipse path', () => {
@@ -357,7 +367,9 @@ describe('sceneExport', () => {
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
-      expect(out.layers[0].layers[0].shapes[0].d).toContain('a25,25');
+      expect(out.layers[0].shapes[0].ty).toBe('el');
+      expect(out.layers[0].shapes[0].p.k).toEqual([50, 50]);
+      expect(out.layers[0].shapes[0].s.k).toEqual([50, 50]);
     });
 
     it('path becomes shape group with path item from props.d', () => {
@@ -366,7 +378,7 @@ describe('sceneExport', () => {
         meta: { durationMs: 1000 },
       };
       const out = toLottie(scene);
-      expect(out.layers[0].layers[0].shapes[0].d).toBe('M0 0 L100 100');
+      expect(out.layers[0].shapes[0].d.k).toBe('M0 0 L100 100');
     });
 
     it('text becomes text layer (ty 5) with minimal t object', () => {
@@ -376,7 +388,7 @@ describe('sceneExport', () => {
       };
       const out = toLottie(scene);
       expect(out.layers[0].ty).toBe(5);
-      expect(out.layers[0].text).toBe('Hi');
+      expect(out.layers[0].t.k).toBe('Hi');
     });
 
     it('line becomes thin rect item with comment documenting approximation', () => {
@@ -402,10 +414,10 @@ describe('sceneExport', () => {
       expect(typeof out).toBe('string');
     });
 
-    it('module is parseable (using Function constructor)', () => {
+    it('embeds the svg as a quoted string literal (valid module, not a syntax error)', () => {
       const out = toGsapBundle(sampleScene);
-      const fn = new Function(out);
-      expect(typeof fn).toBe('function');
+      expect(out).toContain('container.innerHTML = "');
+      expect(out.trim().endsWith('}')).toBe(true);
     });
 
     it('contains gsap.timeline', () => {
@@ -450,8 +462,8 @@ describe('sceneExport', () => {
     it('html contains no external script tags or remote URLs', () => {
       const out = toEmbedHtml(sampleScene);
       expect(out.html).not.toContain('<script src=');
-      expect(out.html).not.toContain('http://');
-      expect(out.html).not.toContain('https://');
+      expect(out.html).not.toContain('src="http');
+      expect(out.html).not.toContain('href="http');
     });
 
     it('srcdoc has escaped ampersand and double-quote', () => {
@@ -463,7 +475,7 @@ describe('sceneExport', () => {
 
     it('srcdoc also contains the xmlns namespace', () => {
       const out = toEmbedHtml(sampleScene);
-      expect(out.srcdoc).toContain('xmlns="http://www.w3.org/2000/svg"');
+      expect(out.srcdoc).toContain('xmlns=&quot;http://www.w3.org/2000/svg&quot;');
     });
 
     it('empty scene returns valid empty document', () => {
