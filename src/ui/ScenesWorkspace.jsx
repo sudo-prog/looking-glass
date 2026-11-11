@@ -25,6 +25,7 @@ import AnimationPresets from './AnimationPresets.jsx';
 import KeyframeTimeline from './KeyframeTimeline.jsx';
 import SceneShareModal from './SceneShareModal.jsx';
 import SceneLibraryPanel from './SceneLibraryPanel.jsx';
+import SceneA11yPanel from './SceneA11yPanel.jsx';
 import { createScene, createElement, validateScene } from '../lib/sceneSchema.js';
 import { getPresetVariants } from './AnimationPresets.jsx';
 import { toReactFramerMotion } from '../lib/scenes/sceneExport.js';
@@ -84,6 +85,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   const [playing, setPlaying] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showLibrary, setShowLibrary] = useState(false);
+  const [showA11y, setShowA11y] = useState(false);
   const rafRef = useRef(null);
 
   const selectedElement = scene.elements.find((e) => e.id === selectedId) || null;
@@ -258,8 +260,20 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </button>
         <button
           type="button"
-          onClick={() => setShowLibrary(true)}
-          aria-label="Open starter scene library"
+          onClick={() => setShowA11y(true)}
+          aria-label="Run accessibility audit"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          A11y
+        </button>
+
+        <button
           style={{
             display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
             padding: '0 12px', flexShrink: 0,
@@ -377,6 +391,8 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
 
       {/* Starter-scene library with one-click remix */}
       {showLibrary && <SceneLibraryPanel onRemix={handleRemix} onClose={() => setShowLibrary(false)} />}
+        {/* Scene accessibility auditor (score, issues, reduced-motion advice) */}
+        {showA11y && <SceneA11yPanel scene={scene} onClose={() => setShowA11y(false)} />}
     </div>
   );
 }
