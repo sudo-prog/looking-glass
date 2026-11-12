@@ -274,6 +274,9 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </button>
 
         <button
+          type="button"
+          onClick={() => setShowLibrary(true)}
+          aria-label="Open starter scene library"
           style={{
             display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
             padding: '0 12px', flexShrink: 0,
@@ -391,8 +394,9 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
 
       {/* Starter-scene library with one-click remix */}
       {showLibrary && <SceneLibraryPanel onRemix={handleRemix} onClose={() => setShowLibrary(false)} />}
-        {/* Scene accessibility auditor (score, issues, reduced-motion advice) */}
-        {showA11y && <SceneA11yPanel scene={scene} onClose={() => setShowA11y(false)} />}
+
+      {/* Scene accessibility auditor (score, issues, reduced-motion advice) */}
+      {showA11y && <SceneA11yPanel scene={scene} onClose={() => setShowA11y(false)} />}
     </div>
   );
 }
