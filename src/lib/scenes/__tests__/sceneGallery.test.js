@@ -1,4 +1,5 @@
 // src/lib/scenes/__tests__/sceneGallery.test.js
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   GALLERY_STORAGE_KEY,
   listGalleryScenes,
@@ -12,6 +13,16 @@ import {
 import { validateScene } from '../../sceneSchema.js';
 
 beforeEach(() => {
+  // stub the bare localStorage global for storage-backed code paths
+  vi.stubGlobal('localStorage', {
+    _store: {},
+    getItem(k) { return Object.prototype.hasOwnProperty.call(this._store, k) ? this._store[k] : null; },
+    setItem(k, v) { this._store[k] = String(v); },
+    removeItem(k) { delete this._store[k]; },
+    clear() { this._store = {}; },
+    get length() { return Object.keys(this._store).length; },
+    key(i) { return Object.keys(this._store)[i] ?? null; },
+  });
   clearGallery();
 });
 
