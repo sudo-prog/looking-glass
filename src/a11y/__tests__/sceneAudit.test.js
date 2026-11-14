@@ -312,4 +312,36 @@ describe('sceneAudit', () => {
     expect(typeof report).toBe('string');
     expect(report.length).toBeGreaterThan(0);
   });
+
+  // --- regression: a circle's vertical radius must use r, not rx -------
+  it('flags a circle whose vertical extent exceeds the stage', () => {
+    const scene = {
+      id: 'test_circle_vbounds',
+      name: 'Circle Bounds',
+      background: '#111111',
+      elements: [
+        { id: 'el_circle', kind: 'circle', name: 'Big', props: { cx: 160, cy: 200, r: 80, fill: '#4ADE80' } },
+      ],
+      meta: { durationMs: 3000 },
+    };
+    const result = auditScene(scene);
+    const oob = result.issues.find((i) => i.code === 'out-of-bounds');
+    expect(oob).toBeDefined();
+    expect(oob.message).toBe('circle out of bounds');
+  });
+
+  // --- a circle fully inside the stage must NOT be flagged ---------------
+  it('does not flag a circle fully inside the stage', () => {
+    const scene = {
+      id: 'test_circle_inbounds',
+      name: 'Circle In Bounds',
+      background: '#111111',
+      elements: [
+        { id: 'el_circle', kind: 'circle', name: 'Ok', props: { cx: 160, cy: 120, r: 80, fill: '#4ADE80' } },
+      ],
+      meta: { durationMs: 3000 },
+    };
+    const result = auditScene(scene);
+    expect(result.issues.find((i) => i.code === 'out-of-bounds')).toBeUndefined();
+  });
 });

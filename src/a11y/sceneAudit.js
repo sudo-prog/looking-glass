@@ -23,7 +23,7 @@ export function auditScene(scene) {
   if (!validation.ok) {
     return {
       ok: false,
-      score: Math.max(0, 100 - 15),
+      score: Math.max(0, 100 - AUDIT_SCORE_DEDUCT.error),
       issues: [{ severity: 'error', code: 'invalid-scene', message: 'Invalid scene object' }],
       summary: 'Invalid scene',
     };
@@ -110,7 +110,7 @@ export function auditScene(scene) {
   // --- score -------------------------------------------------------------
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warnCount = issues.filter((i) => i.severity === 'warn').length;
-  const score = Math.max(0, 100 - errorCount * 15 - warnCount * 5);
+  const score = Math.max(0, 100 - errorCount * AUDIT_SCORE_DEDUCT.error - warnCount * AUDIT_SCORE_DEDUCT.warn);
 
   const ok = errorCount === 0 && validation.ok;
 
@@ -140,7 +140,7 @@ function checkOutOfBounds(el) {
     const cx = typeof props.cx === 'number' ? props.cx : 0;
     const cy = typeof props.cy === 'number' ? props.cy : 0;
     const rX = kind === 'circle' ? (props.r || props.rx || 0) : props.rx || 0;
-    const rY = kind === 'ellipse' ? (props.ry || props.rx || 0) : props.rx || 0;
+    const rY = kind === 'circle' ? (props.r || props.ry || 0) : kind === 'ellipse' ? (props.ry || props.rx || 0) : 0;
     if (cx - rX < 0 || cy - rY < 0 || cx + rX > STAGE_W || cy + rY > STAGE_H) {
       return `${kind} out of bounds`;
     }
