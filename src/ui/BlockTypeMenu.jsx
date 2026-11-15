@@ -24,16 +24,16 @@ import {
   CheckSquare,
 } from '@phosphor-icons/react';
 
-const BLOCK_TYPES = [
+export const BLOCK_TYPES = [
   { id: 'display', num: '01', label: 'Display', kbd: '#', icon: TextHOne },
   { id: 'headline', num: '02', label: 'Headline', kbd: '##', icon: TextHTwo },
-  { id: 'subheader', num: '03', label: 'Subheader', kbd: '###', icon: TextHThree, disabled: true },
+  { id: 'subheader', num: '03', label: 'Subheader', kbd: '###', icon: TextHThree },
   { id: 'body', num: '04', label: 'Body', kbd: '⌘4', icon: TextAa },
   { id: 'list', label: 'List', kbd: '⌘L', icon: ListBullets, divider: true },
   { id: 'task', label: 'Task', kbd: '⌘T', icon: CheckSquare },
 ];
 
-function applyBlockType(editor, id) {
+export function applyBlockType(editor, id) {
   const chain = editor.chain().focus();
   switch (id) {
     case 'display':
@@ -43,7 +43,7 @@ function applyBlockType(editor, id) {
       chain.setNode('heading', { level: 2 }).run();
       break;
     case 'subheader':
-      // Reserved — not yet supported by the schema, no-op.
+      chain.setNode('heading', { level: 3 }).run();
       break;
     case 'body':
       chain.setNode('paragraph').run();
@@ -64,7 +64,7 @@ function applyBlockType(editor, id) {
   }
 }
 
-function activeBlockId(editor) {
+export function getActiveBlockType(editor) {
   if (!editor) return 'body';
   if (editor.isActive('heading', { level: 1 })) return 'display';
   if (editor.isActive('heading', { level: 2 })) return 'headline';
@@ -142,7 +142,7 @@ export function BlockTypeMenu({ editor }) {
 
   if (!editor || handleTop === null) return null;
 
-  const current = activeBlockId(editor);
+  const current = getActiveBlockType(editor);
 
   // Responsive menu container: inline popup on desktop, full-width bottom
   // sheet (safe-area aware, above the toolbar) on mobile (<=767px).

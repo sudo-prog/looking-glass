@@ -111,7 +111,10 @@ function NoteCard({ item, isSelected, onSelect, onDragStart, onSave }) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
+        heading: {
+          levels: [1, 2, 3],
+          HTMLAttributes: {},
+        },
       }),
       Underline,
       Link.configure({ openOnClick: false }),
