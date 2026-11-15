@@ -35,6 +35,8 @@ export function Toolbar({
   canUndo,
   canRedo,
   selectedCount,
+  masonryMode,
+  onToggleMasonry,
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState(searchQuery || '');
@@ -193,6 +195,24 @@ export function Toolbar({
       </div>
 
       <div className="toolbar-sep" />
+
+      {/* Persistent masonry mode toggle */}
+      <button
+        className="toolbar-btn"
+        title="Toggle masonry mode"
+        aria-label="Toggle masonry mode"
+        aria-pressed={!!masonryMode}
+        onClick={onToggleMasonry}
+        style={{
+          minWidth: '44px',
+          minHeight: '44px',
+          flexShrink: 0,
+          background: masonryMode ? 'var(--glass-frost, rgba(255,255,255,0.12))' : 'transparent',
+          color: masonryMode ? 'var(--text-primary, #e0e0e0)' : 'var(--text-secondary, #999)',
+        }}
+      >
+        <Rows size={16} weight="regular" />
+      </button>
 
       {/* Zoom controls */}
       <div className="toolbar-group" style={{flexWrap: 'wrap'}}>

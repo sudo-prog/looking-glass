@@ -93,6 +93,9 @@ export function App() {
     seedDemoCanvas,
     hasSeenOnboarding,
     markOnboardingSeen,
+    masonryMode,
+    setMasonryMode,
+    reflowMasonry,
   } = useStore();
 
   const [lightboxItem, setLightboxItem] = useState(null);
@@ -715,7 +718,13 @@ export function App() {
             onColorSelected={handleColorSelected}
             onCopyLinkSelected={handleCopyLinkSelected}
             onDeleteSelected={handleDeleteSelected}
-            onArrangeSelected={(ids) => arrangeMasonry(ids)}
+            onArrangeSelected={(ids) => {
+                if (masonryMode) {
+                  reflowMasonry();
+                } else {
+                  arrangeMasonry(ids);
+                }
+              }}
           />
         </DropZoneHandler>
 
@@ -738,6 +747,8 @@ export function App() {
           canUndo={undoCounts.undo > 0}
           canRedo={undoCounts.redo > 0}
           selectedCount={selectedIds.size}
+          masonryMode={masonryMode}
+          onToggleMasonry={useStore.getState().setMasonryMode}
         />
       </div>
 
