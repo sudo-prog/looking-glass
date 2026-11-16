@@ -8,6 +8,7 @@ import { createItem, ITEM_TYPES, createFicharioPage, FICHARIO_COLOR_ORDER, FICHA
 import { spacesSlice } from '../ui/spacesSlice.js';
 import { immichSlice } from './immichSlice.js';
 import { playSound } from '../utils/microSounds.js';
+import { recordEvent } from '../lib/analytics/usageStore.js';
 
 let viewportSaveTimer = null;
 
@@ -386,6 +387,7 @@ export const useStore = create((set, get) => ({
       tab:     { ...(current.tab || {}),     ...(patch.tab || {}) },
     };
     await get().updateItem(ficharioId, { style: { fichario: merged } });
+    recordEvent({ ts: Date.now(), kind: 'style_apply', payload: { styleId: patch && typeof patch === 'object' ? (Object.keys(patch)[0] || 'fichario-style') : 'fichario-style' } });
   },
 
   ficharioResetStyle: async (ficharioId) => {

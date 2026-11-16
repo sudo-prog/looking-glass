@@ -32,6 +32,7 @@ import { getPresetVariants } from './AnimationPresets.jsx';
 import { toReactFramerMotion } from '../lib/scenes/sceneExport.js';
 import SceneGalleryPanel from './SceneGalleryPanel.jsx';
 import { ENHANCER_MODES, enhanceScene } from '../lib/scenes/sceneEnhance.js';
+import { recordEvent } from '../lib/analytics/usageStore.js';
 
 // ── SVG element renderer ──────────────────────────────────
 
@@ -113,6 +114,14 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
     };
   }, [playing, scene.meta.durationMs]);
 
+  useEffect(() => {
+    recordEvent({ ts: Date.now(), kind: 'scene_open', payload: { sceneId: (scene && scene.meta && scene.meta.id) || null } });
+    return () => {
+      recordEvent({ ts: Date.now(), kind: 'scene_close', payload: {} });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleInsert = useCallback((elementDef) => {
     setScene((prev) => {
       const next = { ...prev, elements: [...prev.elements, elementDef] };
@@ -124,6 +133,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   }, []);
 
   const handleApplyPreset = useCallback((presetId) => {
+    recordEvent({ ts: Date.now(), kind: 'animation_apply', payload: { animationId: presetId } });
     setScene((prev) => ({
       ...prev,
       elements: prev.elements.map((e) =>
@@ -168,6 +178,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
     try {
       await navigator.clipboard.writeText(toReactFramerMotion(scene));
       toast.success('React + Framer Motion copied');
+      recordEvent({ ts: Date.now(), kind: 'export', payload: { format: 'react-framer-motion' } });
     } catch (e) {
       toast.error('Copy failed');
     }
@@ -175,6 +186,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
 
   // Remix: replace the working scene with a deep-cloned starter scene.
   const handleRemix = useCallback((remixed) => {
+    recordEvent({ ts: Date.now(), kind: 'gallery_remix', payload: { sceneId: (remixed && remixed.meta && remixed.meta.id) || null } });
     setScene(remixed);
     setSelectedId(null);
     setCurrentTime(0);
@@ -193,6 +205,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
       setCurrentTime(0);
       setPlaying(false);
       toast.success('Enhanced: ' + modeId + ' (' + result.changes.length + ' changes)');
+      recordEvent({ ts: Date.now(), kind: 'ai_enhance', payload: { mode: modeId } });
     } else {
       toast.error(result.error || 'Enhance failed');
     }
