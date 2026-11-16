@@ -19,7 +19,9 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FilmStrip, Plus } from '@phosphor-icons/react';
+import { X, FilmStrip, Plus, Question } from '@phosphor-icons/react';
+import ScenesTour from './ScenesTour.jsx';
+import { hasSeenScenesTour, markScenesTourSeen } from '../onboarding/scenesTourStore.js';
 import { toast } from 'react-hot-toast';
 import SvgElementLibrary from './SvgElementLibrary.jsx';
 import AnimationPresets from './AnimationPresets.jsx';
@@ -90,7 +92,13 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   const [showLibrary, setShowLibrary] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [showA11y, setShowA11y] = useState(false);
+  const [showTour, setShowTour] = useState(() => !hasSeenScenesTour());
   const rafRef = useRef(null);
+
+  const handleCloseTour = useCallback(() => {
+    markScenesTourSeen();
+    setShowTour(false);
+  }, []);
 
   const selectedElement = scene.elements.find((e) => e.id === selectedId) || null;
 
@@ -324,6 +332,20 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </button>
         <button
           type="button"
+          onClick={() => setShowTour(true)}
+          aria-label="Show scenes tour"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          <Question size={16} weight="regular" />
+        </button>
+        <button
+          type="button"
           onClick={() => setShowShare(true)}
           aria-label="Share scene"
           style={{
@@ -451,6 +473,9 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
 
       {/* Scene accessibility auditor (score, issues, reduced-motion advice) */}
       {showA11y && <SceneA11yPanel scene={scene} onClose={() => setShowA11y(false)} />}
+
+      {/* Scenes tour (first-run onboarding) */}
+      {showTour && <ScenesTour onDismiss={handleCloseTour} />}
     </div>
   );
 }
