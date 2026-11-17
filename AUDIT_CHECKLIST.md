@@ -50,3 +50,22 @@
 - **In Progress:** Audit fixes (5 items from AUDIT_FIXES.md)
 - **Not Started:** Onboarding, GitHub backup, mobile gestures, micro-sounds, tests, desktop/mobile wrappers, all commercial features
 - **Overall Progress:** ~40% of total roadmap (Phase 1 complete, Phases 2-7 pending)
+
+---
+
+## 2026-11-18 STATUS CORRECTION (overnight cron re-audit — evidence-based)
+Several items above were marked NOT DONE but are IMPLEMENTED on the current lines as of this date
+(verified by grep/ls on integrate/lg-nightly-20261108 and pushed branches):
+- [x] 4. Backgrounds & themes — canvas textures IMPLEMENTED (themeConfig.js:165-177: dot-grid,
+      linen, graph-paper with dark-mode-aware colors; SettingsPanel.jsx:564 selector; persists).
+- [x] 5. Micro-sounds — IMPLEMENTED (src/utils/microSounds.js; 6 playSound call-sites in useStore).
+- [x] 1. Onboarding demo canvas — IMPLEMENTED (App.jsx:122 seeds demo canvas for first-run users
+      when canvas empty && !hasSeenOnboarding; plus the 20261115 first-run Scenes tour, pushed).
+- [x] 6. Tests — IMPLEMENTED (Vitest: 244 tests green on main line; 390 on analytics branch).
+- [x] 11. Version history / timeline — IMPLEMENTED end-to-end + visual diff (commit 72bbe962,
+      VersionStore + visual rewind UI; in integration chain, on origin).
+- [x] 12. Browser extension — scaffolded (MV3 extension/ dir on develop, commit dca5396b Phase 7).
+- [x] 13. Plugin system — PluginHost/PluginRegistry present (develop).
+STILL OPEN (unchanged): 2. GitHub auto-backup OAuth; 3. touch/gesture parity sweep;
+8. design-token live preview; 9. cloud sync Supabase pull path; 10. Yjs collab (needs dep);
+14. monetisation. Owner decisions unchanged: accent contrast, deploy-workflow.

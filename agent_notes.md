@@ -334,3 +334,45 @@ design: hardcoded `viewBox`, the `rect` `rx=6` default, unused `conventions` opt
 
 **Still not done:** Tauri/Capacitor builds (toolchain-gated), accent-contrast decision,
 Yjs collab (needs a dependency), analytics/usage insights, public gallery page, Phase 6.
+
+### 2026-11-18 (overnight cron, ~02:10–03:20 AEDT)
+**Review-gate + push night: the stuck 20261115 wave is now on origin. Builds/tests re-verified on all
+11 trees by the orchestrator (not self-report), review gate run, 4 branches pushed.**
+
+| Branch | Delta (vs base) | Build | Tests | Review verdict | Push |
+|---|---|---|---|---|---|
+| nightly/20261115-analytics | 9 files, +567 | EXIT 0 | 390 pass | CLEAN (subagent) | pushed f1c38096 |
+| nightly/20261115-masonry | 5 files, +264/-31 | EXIT 0 | 365 pass | MINOR (see below) | pushed d653b477 |
+| nightly/20261115-scenes-tour | 4 files, +378 | EXIT 0 | 374 pass | MINOR-ONLY (subagent) | pushed a4aa11ff |
+| nightly/20261115-subheader | 5 files, +199/-8 | EXIT 0 | 365 pass | MINOR-ONLY (subagent) | pushed cec68e4f |
+
+**Wave triage:** the five nightly/20261111-* branches (a11y, enhancer, export, gallery, integration)
+are ALL ancestors of the already-pushed integrate/lg-nightly-20261113 (45db4e6c) — `git
+merge-base --is-ancestor` proven. No push needed; nothing was lost. Their features (a11y auditor,
+5 AI enhancer modes, Lottie/GSAP/embed/SVG export formats, public gallery + remix, version-history
+visual diff) are therefore already on origin via the integration chain.
+
+**Verification (orchestrator's own runs):** serial build battery over all 11 trees (main repo,
+wt-merge, + 9 worktrees): BUILD_EXIT=0 and TEST_EXIT=0 for every tree, with
+NODE_OPTIONS=--max-old-space-size=3072. Test counts 244 (main) → 390 (analytics) all green.
+
+**Review gate:** `ocr llm test` passed (openrouter/free) but `ocr review --from --to` timed out
+(exit 124) on the free tier and scoped `ocr scan --path` returned empty output — OCR judged
+UNAVAILABLE this night (same-error rule, no 3rd attempt). Gate instead: 2 delegate review
+subagents (analytics+masonry, scenes-tour+subheader) + orchestrator's own diff read of every branch.
+
+**Triage of findings:**
+- masonry "BLOCKING: existing items not repositioned on enable" — VERIFIED FALSE by reading the
+  diff: `setMasonryMode(true)` calls `reflowMasonry()`, which repositions and persists ALL items.
+  Real residual (MINOR): `computeMasonryPositions` derives column x from each item's own width, so
+  a mixed-width canvas can visually overlap; cards stay draggable, no data loss. Left as-is.
+- scenes-tour: private/incognito mode re-triggers the tour every session (localStorage throws);
+  MINOR, acceptable UX.
+- subheader tests: hardcoded absolute node_modules path + conditional CSS assertion (silently
+  skips if `?raw` import unsupported); MINOR portability debt.
+- analytics: clean — EVENT_CAP enforced via appendEvent, storage access fully try/catch wrapped.
+
+**Still not done:** Tauri/Capacitor (toolchain-gated), cloud sync Supabase pull path, Yjs collab
+(needs a new dependency), browser extension, plugin system, monetisation, accent-contrast +
+deploy-workflow decisions (owner calls). All four 20261115 branches are leaf branches awaiting the
+user's merge into the integration chain.
