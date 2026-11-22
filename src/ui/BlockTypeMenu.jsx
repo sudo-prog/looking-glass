@@ -135,9 +135,14 @@ export function BlockTypeMenu({ editor }) {
   const handleSelect = useCallback(
     (id) => {
       if (!editor) return;
-      recordEvent({ ts: Date.now(), kind: 'block_type_apply', payload: { blockTypeId: id } });
       applyBlockType(editor, id);
       setOpen(false);
+      // Analytics must never be able to block the primary block conversion.
+      try {
+        recordEvent({ ts: Date.now(), kind: 'block_type_apply', payload: { blockTypeId: id } });
+      } catch {
+        /* recording is best-effort */
+      }
     },
     [editor],
   );

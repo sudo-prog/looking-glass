@@ -78,9 +78,11 @@ export function summarize(events) {
         sessions++;
       } else {
         totalTimeMs += gap;
-        const laterKind = sorted[i].kind;
-        if (laterKind) {
-          timeByKindMs[laterKind] = (timeByKindMs[laterKind] || 0) + gap;
+        // Attribute the elapsed gap to the action that PRECEDED it (the earlier
+        // event), not the action that happens to come next.
+        const earlierKind = sorted[i - 1].kind;
+        if (earlierKind) {
+          timeByKindMs[earlierKind] = (timeByKindMs[earlierKind] || 0) + gap;
         }
       }
       prevTs = sorted[i].ts;

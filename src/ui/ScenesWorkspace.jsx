@@ -31,8 +31,8 @@ import SceneLibraryPanel from './SceneLibraryPanel.jsx';
 import SceneA11yPanel from './SceneA11yPanel.jsx';
 import { createScene, createElement, validateScene } from '../lib/sceneSchema.js';
 import { getPresetVariants } from './AnimationPresets.jsx';
-import { toReactFramerMotion } from '../lib/scenes/sceneExport.js';
 import SceneGalleryPanel from './SceneGalleryPanel.jsx';
+import SceneExportMenu from './SceneExportMenu.jsx';
 import { ENHANCER_MODES, enhanceScene } from '../lib/scenes/sceneEnhance.js';
 import { recordEvent } from '../lib/analytics/usageStore.js';
 
@@ -93,6 +93,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   const [showLibrary, setShowLibrary] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [showA11y, setShowA11y] = useState(false);
+  const [showExport, setShowExport] = useState(false);
   const [showTour, setShowTour] = useState(() => !hasSeenScenesTour());
   const rafRef = useRef(null);
 
@@ -181,17 +182,6 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
     setPlaying(false);
   }, []);
 
-  // Export: copy the generated React + Framer Motion component to the clipboard.
-  const handleExport = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(toReactFramerMotion(scene));
-      toast.success('React + Framer Motion copied');
-      recordEvent({ ts: Date.now(), kind: 'export', payload: { format: 'react-framer-motion' } });
-    } catch (e) {
-      toast.error('Copy failed');
-    }
-  }, [scene]);
-
   // Remix: replace the working scene with a deep-cloned starter scene.
   const handleRemix = useCallback((remixed) => {
     recordEvent({ ts: Date.now(), kind: 'gallery_remix', payload: { sceneId: (remixed && remixed.meta && remixed.meta.id) || null } });
@@ -200,6 +190,11 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
     setCurrentTime(0);
     setPlaying(false);
     setShowLibrary(false);
+  }, []);
+
+  // Export: record which format was successfully copied to the clipboard.
+  const handleExported = useCallback((format) => {
+    recordEvent({ ts: Date.now(), kind: 'export', payload: { format } });
   }, []);
 
   // AI scene enhancer: apply one mode to the current scene via the pure helper.
@@ -288,8 +283,8 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </button>
         <button
           type="button"
-          onClick={handleExport}
-          aria-label="Copy scene as React and Framer Motion"
+          onClick={() => setShowExport(true)}
+          aria-label="Open scene export formats"
           style={{
             display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
             padding: '0 12px', flexShrink: 0,
@@ -486,6 +481,11 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
 
       {/* Scene accessibility auditor (score, issues, reduced-motion advice) */}
       {showA11y && <SceneA11yPanel scene={scene} onClose={() => setShowA11y(false)} />}
+
+      {/* Export formats (React/Framer, Cursor, Lottie, GSAP, embed, SVG) */}
+      {showExport && (
+        <SceneExportMenu scene={scene} onClose={() => setShowExport(false)} onExported={handleExported} />
+      )}
 
       {/* Scenes tour (first-run onboarding) */}
       {showTour && <ScenesTour onDismiss={handleCloseTour} />}

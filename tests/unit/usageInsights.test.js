@@ -149,7 +149,23 @@ describe('usageInsights', () => {
     // session1: 0 -> 1000 (gap 1000)
     // session2: (1000+GAP+5000) -> (1000+GAP+6000) gap 1000
     expect(s.totalTimeMs).toBe(2000);
-    expect(s.timeByKindMs['animation_apply']).toBe(1000);
+    // Gaps are attributed to the action that PRECEDED them:
+    // session 1: scene_open -> animation_apply gives scene_open 1000ms.
+    // session 2: scene_close -> scene_close gives scene_close 1000ms.
+    expect(s.timeByKindMs['scene_open']).toBe(1000);
     expect(s.timeByKindMs['scene_close']).toBe(1000);
+    expect(s.timeByKindMs['animation_apply']).toBeUndefined();
+  });
+
+  it('attributes each within-session gap to the earlier event kind', () => {
+    const s = summarize([
+      { ts: 0, kind: 'scene_open' },
+      { ts: 500, kind: 'animation_apply' },
+      { ts: 1200, kind: 'export' },
+    ]);
+    expect(s.totalTimeMs).toBe(1200);
+    expect(s.timeByKindMs['scene_open']).toBe(500);
+    expect(s.timeByKindMs['animation_apply']).toBe(700);
+    expect(s.timeByKindMs['export']).toBeUndefined();
   });
 });
