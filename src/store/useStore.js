@@ -9,6 +9,7 @@ import { spacesSlice } from '../ui/spacesSlice.js';
 import { immichSlice } from './immichSlice.js';
 import { playSound } from '../utils/microSounds.js';
 import { recordEvent } from '../lib/analytics/usageStore.js';
+import { computeMasonryPositions, nextMasonrySlot, DEFAULT_MASONRY_COLS } from '../canvas/masonryLayout.js';
 
 let viewportSaveTimer = null;
 
@@ -98,6 +99,20 @@ export const useStore = create((set, get) => ({
       ...overrides,
       canvas_id: state.canvasId,
     });
+    // Persistent masonry mode: override the caller's spawn point with the next
+    // free masonry slot so new cards pack into the layout instead of stacking.
+    if (state.masonryMode && state.items.length > 0) {
+      const slot = nextMasonrySlot(state.items, {
+        cols: DEFAULT_MASONRY_COLS,
+        gap: 20,
+        originX: state.items[0].x ?? 0,
+        originY: state.items[0].y ?? 0,
+      });
+      if (Number.isFinite(slot.x) && Number.isFinite(slot.y)) {
+        item.x = slot.x;
+        item.y = slot.y;
+      }
+    }
     await idbStore.upsertItem(item);
     set((s) => ({ items: [...s.items, item] }));
     // Micro-sound: single choke point for every card-creation path
@@ -1018,11 +1033,46 @@ export const useStore = create((set, get) => ({
     }));
   },
 
-  // ── Layout ─────────────────────────────────────────────────────────────
+// ── Persistent masonry mode ───────────────────────────────
 
-  /** Tidy a set of items into a masonry-style grid (Visuals.mp4): each
-   *  card keeps its own natural width/height, columns sized to the widest
-   *  member, anchored at the first selected item's current position. */
+  // State
+  masonryMode: false,
+
+  // Actions
+  setMasonryMode: (enabled) => {
+    // If turning on, reflow the canvas to apply masonry positions
+    if (enabled && !get().masonryMode) {
+      get().reflowMasonry();
+    }
+    set({ masonryMode: enabled });
+  },
+
+  reflowMasonry: async () => {
+    const state = get();
+    const items = state.items;
+    const cols = DEFAULT_MASONRY_COLS;
+    const gap = 20;
+    const originX = items[0]?.x ?? 0;
+    const originY = items[0]?.y ?? 0;
+    const positions = computeMasonryPositions(items, { cols, gap, originX, originY });
+
+    // Persist each position via the same upsertItem path as arrangeMasonry
+    for (const pos of positions) {
+      if (isNaN(pos.x) || isNaN(pos.y)) continue;
+      const item = items.find((i) => i.id === pos.id);
+      if (!item) continue;
+      await idbStore.upsertItem({ ...item, x: pos.x, y: pos.y });
+    }
+    // Update state
+    set((s) => ({
+      items: s.items.map((i) => {
+        const p = positions.find((p) => p.id === i.id);
+        return p ? { ...i, x: p.x, y: p.y } : i;
+      }),
+    }));
+  },
+
+  // Updated arrangeMasonry to use the pure helper, preserving external signature
   arrangeMasonry: async (itemIds, cols = 2) => {
     const state = get();
     const sourceItems = itemIds.map((id) => state.items.find((i) => i.id === id)).filter(Boolean);
@@ -1030,34 +1080,20 @@ export const useStore = create((set, get) => ({
 
     const gap = 20;
     const anchor = sourceItems[0];
-    const colCount = Math.max(1, Math.min(cols, sourceItems.length));
-    const colWidths = new Array(colCount).fill(0);
-    sourceItems.forEach((item, i) => {
-      const col = i % colCount;
-      colWidths[col] = Math.max(colWidths[col], item.width || 280);
-    });
-    const colHeights = new Array(colCount).fill(0);
+    const originX = anchor.x;
+    const originY = anchor.y;
+    const positions = computeMasonryPositions(sourceItems, { cols, gap, originX, originY });
 
-    const updates = sourceItems.map((item, i) => {
-      const col = i % colCount;
-      const colX = colWidths.slice(0, col).reduce((sum, w) => sum + w + gap, 0);
-      const y = colHeights[col];
-      const h = item.height || Math.round((item.width || 280) * 0.75);
-      colHeights[col] += h + gap;
-      return {
-        ...item,
-        x: anchor.x + colX,
-        y: anchor.y + y,
-        updated_at: Date.now(),
-      };
-    });
-
-    for (const item of updates) {
-      await idbStore.upsertItem(item);
+    for (const pos of positions) {
+      const item = sourceItems.find((i) => i.id === pos.id);
+      if (!item || isNaN(pos.x) || isNaN(pos.y)) continue;
+      await idbStore.upsertItem({ ...item, x: pos.x, y: pos.y });
     }
-
     set((s) => ({
-      items: s.items.map((i) => updates.find((u) => u.id === i.id) || i),
+      items: s.items.map((i) => {
+        const p = positions.find((p) => p.id === i.id);
+        return p ? { ...i, x: p.x, y: p.y } : i;
+      }),
     }));
   },
 
