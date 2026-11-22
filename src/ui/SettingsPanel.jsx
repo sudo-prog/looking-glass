@@ -4,7 +4,7 @@
  * Controls: Full theme (glass/colors/background/font), icons, AI, data.
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, GearSix, Sun, Moon, Trash, Download, Sparkle, Palette, Eye, Image, TextT, Upload, SpeakerHigh } from '@phosphor-icons/react';
+import { X, GearSix, Sun, Moon, Trash, Download, Sparkle, Palette, Eye, Image, TextT, Upload, SpeakerHigh, ChartBar } from '@phosphor-icons/react';
 import { toggleTheme, isDark } from '../utils/theme';
 import { loadAIConfig, saveAIConfig, getProviderDef, resolveEndpoint, testConnection } from '../utils/aiConfig.js';
 import { loadThemeConfig, saveThemeConfig, applyThemeConfig, THEME_DEFAULTS, getThicknessRadius } from '../utils/themeConfig.js';
@@ -12,6 +12,7 @@ import { loadSoundConfig, saveSoundConfig, previewSound, warmAudio, SOUND_DEFAUL
 import * as PluginRegistry from '../plugins/PluginRegistry.js';
 import { initSync, startSync, stopSync, getSyncStatus, getSyncEngine } from '../lib/sync/SyncController.js';
 import GitHubBackupSettings from './GitHubBackupSettings.jsx';
+import UsageInsightsPanel from './UsageInsightsPanel.jsx';
 
 const ICON_POOL = [
   { id: 'canvas',   label: 'Canvas',   icon: '◈' },
@@ -435,12 +436,16 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
           <button style={{ ...tabBtn('plugins', 'Plugins', Sparkle), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('plugins')}><Sparkle size={10} /><span>Plugins</span></button>
           <button style={{ ...tabBtn('sync', 'Sync', Upload), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('sync')}><Upload size={10} /><span>Sync</span></button>
           <button style={{ ...tabBtn('backup', 'Backup', Upload), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('backup')}><Upload size={10} /><span>Backup</span></button>
+          <button style={{ ...tabBtn('insights', 'Insights', ChartBar), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('insights')}><ChartBar size={10} /><span>Insights</span></button>
         </div>
 
         {/* Content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px', overflowX: 'hidden' }}>
           {activeTab === 'backup' && (
             <GitHubBackupSettings />
+          )}
+          {activeTab === 'insights' && (
+            <UsageInsightsPanel />
           )}
           {activeTab === 'theme' && (
             <>

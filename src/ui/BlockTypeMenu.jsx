@@ -14,6 +14,7 @@
  *   </div>
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { recordEvent } from '../lib/analytics/usageStore.js';
 import {
   DotsSixVertical,
   TextAa,
@@ -134,6 +135,7 @@ export function BlockTypeMenu({ editor }) {
   const handleSelect = useCallback(
     (id) => {
       if (!editor) return;
+      recordEvent({ ts: Date.now(), kind: 'block_type_apply', payload: { blockTypeId: id } });
       applyBlockType(editor, id);
       setOpen(false);
     },
