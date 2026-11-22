@@ -8,15 +8,16 @@ const STORAGE_KEY = 'lg-theme';
 
 export const getInitialTheme = () => {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === 'dark' || saved === 'light') return saved;
+  if (saved === 'dark' || saved === 'light' || saved === 'sepia') return saved;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
 export const applyTheme = (theme) => {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem(STORAGE_KEY, theme);
+  const themeColors = { dark: '#0A0A0A', light: '#F5F2EE', sepia: '#EFE3CE' };
   document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#0A0A0A' : '#F5F2EE');
+    ?.setAttribute('content', themeColors[theme] || themeColors.dark);
   window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme } }));
 };
 

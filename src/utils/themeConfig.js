@@ -5,6 +5,24 @@
  */
 const STORAGE_KEY = 'lg-theme-config';
 
+/**
+ * Registered theme modes. `sepia` is the wellness / soft-warm mode.
+ * The matching CSS token block lives in src/styles/tokens.css.
+ */
+export const THEME_MODES = [
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
+  { id: 'sepia', label: 'Wellness Sepia' },
+];
+
+/**
+ * @param {string} mode
+ * @returns {boolean} true when the mode is registered.
+ */
+export function isRegisteredThemeMode(mode) {
+  return THEME_MODES.some((entry) => entry.id === mode);
+}
+
 export const THEME_DEFAULTS = {
   // Glass appearance
   glassOpacity: 0.60,

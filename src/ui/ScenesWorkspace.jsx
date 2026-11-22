@@ -17,7 +17,7 @@
  * Gallery panel and the AI enhancer modes are now surfaced as header actions.
  */
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, FilmStrip, Plus, Question } from '@phosphor-icons/react';
 import ScenesTour from './ScenesTour.jsx';
@@ -35,16 +35,28 @@ import SceneGalleryPanel from './SceneGalleryPanel.jsx';
 import SceneExportMenu from './SceneExportMenu.jsx';
 import { ENHANCER_MODES, enhanceScene } from '../lib/scenes/sceneEnhance.js';
 import { recordEvent } from '../lib/analytics/usageStore.js';
+import SceneStateMachinePanel from './SceneStateMachinePanel.jsx';
+import SceneMetricsPanel from './SceneMetricsPanel.jsx';
+import SceneFeedbackPanel from './SceneFeedbackPanel.jsx';
+import {
+  createSceneElementStateMachine,
+  stateMachineToSvgAttrs,
+} from '../lib/scenes/sceneStateMachine.js';
+import {
+  buildSceneOperationPrompt,
+  parseSceneOperationResult,
+  buildVariantScene,
+} from '../lib/scenes/sceneStructuredOutput.js';
 
 // ── SVG element renderer ──────────────────────────────────
 
-function renderSvgElement(el, isSelected) {
+function renderSvgElement(el, isSelected, stateAttrs = {}) {
   const variants = getPresetVariants(el.animation?.preset);
   const common = {
     variants,
     initial: variants ? 'initial' : false,
     animate: variants ? 'animate' : undefined,
-    style: { outline: isSelected ? '1px dashed var(--color-accent)' : 'none' },
+    style: { ...stateAttrs, outline: isSelected ? '1px dashed var(--color-accent)' : 'none' },
   };
   switch (el.kind) {
     case 'rect':
@@ -95,7 +107,14 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   const [showA11y, setShowA11y] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showTour, setShowTour] = useState(() => !hasSeenScenesTour());
+  const [generatingVariant, setGeneratingVariant] = useState(false);
+  const [machineVersion, setMachineVersion] = useState(0);
   const rafRef = useRef(null);
+  const elementMachinesRef = useRef(null);
+
+  if (!elementMachinesRef.current) {
+    elementMachinesRef.current = createSceneElementStateMachine();
+  }
 
   const handleCloseTour = useCallback(() => {
     markScenesTourSeen();
@@ -103,6 +122,18 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   }, []);
 
   const selectedElement = scene.elements.find((e) => e.id === selectedId) || null;
+  const selectedState = selectedElement ? elementMachinesRef.current.getState(selectedElement.id) : null;
+
+  const elementStateAttrs = useMemo(() => {
+    const attrs = {};
+    for (const el of scene.elements) {
+      const machine = elementMachinesRef.current.get(el.id);
+      attrs[el.id] = machine ? stateMachineToSvgAttrs(machine) : {};
+    }
+    return attrs;
+    // machineVersion is the render trigger for the mutable machine registry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene.elements, machineVersion]);
 
   // Playback loop: advance the playhead over the scene duration.
   useEffect(() => {
@@ -214,6 +245,71 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
     }
     e.target.value = '';
   }, [scene]);
+
+  const handleStateEvent = useCallback((event) => {
+    if (!selectedId) return;
+    elementMachinesRef.current.transitionElement(selectedId, event);
+    setMachineVersion((v) => v + 1);
+  }, [selectedId]);
+
+  const handleResetState = useCallback(() => {
+    if (!selectedId) return;
+    elementMachinesRef.current.resetElement(selectedId);
+    setMachineVersion((v) => v + 1);
+  }, [selectedId]);
+
+  // Generate a structured AI variant through the real server route. On any
+  // failure we surface a toast and leave the scene untouched (no fabrication).
+  const handleGenerateVariant = useCallback(async () => {
+    if (generatingVariant) return;
+    setGeneratingVariant(true);
+    try {
+      const prompt = buildSceneOperationPrompt(scene, 'variant', { name: scene.name });
+      const response = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'auto/best-free',
+          temperature: 0.4,
+          max_tokens: 2000,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+
+      if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        const message = detail && detail.error ? detail.error : `Request failed (${response.status})`;
+        throw new Error(message);
+      }
+
+      const payload = await response.json();
+      const raw = payload && payload.choices && payload.choices[0] && payload.choices[0].message
+        ? payload.choices[0].message.content
+        : '';
+      const parsed = parseSceneOperationResult(raw);
+      if (!parsed.ok) {
+        toast.error('AI returned an unusable scene: ' + (parsed.error || 'unknown error'));
+        return;
+      }
+
+      const next = buildVariantScene(scene, parsed.data);
+      if (!next) {
+        toast.error('Could not build a valid variant scene');
+        return;
+      }
+
+      setScene(next);
+      setSelectedId(null);
+      setCurrentTime(0);
+      setPlaying(false);
+      toast.success('Variant generated');
+      recordEvent({ ts: Date.now(), kind: 'ai_variant', payload: { mode: 'variant' } });
+    } catch (err) {
+      toast.error('Variant generation failed: ' + (err && err.message ? err.message : 'network error'));
+    } finally {
+      setGeneratingVariant(false);
+    }
+  }, [scene, generatingVariant]);
 
   const activePreset = selectedElement?.animation?.preset || null;
 
@@ -384,6 +480,23 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
         </select>
         <button
           type="button"
+          onClick={handleGenerateVariant}
+          disabled={generatingVariant}
+          aria-label="Generate an AI variant of this scene"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-accent)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px',
+            cursor: generatingVariant ? 'not-allowed' : 'pointer',
+            opacity: generatingVariant ? 0.6 : 1,
+          }}
+        >
+          {generatingVariant ? 'Generating…' : 'Generate Variant'}
+        </button>
+        <button
+          type="button"
           onClick={onClose}
           aria-label="Close scenes workspace"
           title="Close"
@@ -422,7 +535,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
                   onClick={() => setSelectedId(el.id)}
                   style={{ cursor: 'pointer' }}
                 >
-                  {renderSvgElement(el, el.id === selectedId)}
+                  {renderSvgElement(el, el.id === selectedId, elementStateAttrs[el.id])}
                 </g>
               ))}
             </AnimatePresence>
@@ -467,6 +580,18 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
             onTogglePlay={handleTogglePlay}
             disabled={!selectedElement}
           />
+          <div style={{ height: '1px', background: 'var(--color-border)' }} />
+          <SceneStateMachinePanel
+            element={selectedElement}
+            state={selectedState}
+            onEvent={handleStateEvent}
+            onReset={handleResetState}
+            disabled={!selectedElement}
+          />
+          <div style={{ height: '1px', background: 'var(--color-border)' }} />
+          <SceneMetricsPanel scene={scene} />
+          <div style={{ height: '1px', background: 'var(--color-border)' }} />
+          <SceneFeedbackPanel scene={scene} />
         </aside>
       </div>
 

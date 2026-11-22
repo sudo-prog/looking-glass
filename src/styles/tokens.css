@@ -197,6 +197,57 @@
   --state-disabled-opacity:  0.35;
 }
 
+/* ── WELLNESS SEPIA / SOFT WARM ──────────────────── */
+[data-theme="sepia"] {
+  /* Surfaces — warm aged paper, never clinical white */
+  --color-bg:          #EFE3CE;
+  --color-bg-raised:   #E7D8BE;
+  --color-bg-overlay:  #DFCEB0;
+  --color-bg-card:     #F3E9D7;
+
+  /* Borders */
+  --color-border:        rgba(74, 52, 26, 0.12);
+  --color-border-active: rgba(74, 52, 26, 0.22);
+  --color-border-focus:  rgba(74, 52, 26, 0.38);
+
+  /* Gray scale — warm toned */
+  --color-gray-900: #D8C7A9;
+  --color-gray-800: #C4B08E;
+  --color-gray-600: #8A7657;
+  --color-gray-400: #5C4A32;
+  --color-gray-200: #3A2A17;
+
+  /* Text */
+  --text-display:   #2B1D0E;
+  --text-primary:   #3A2A17;
+  --text-secondary: #6E5A3F;
+  --text-disabled:  #A9957A;
+
+  /* Accent — deepened for AA contrast on warm paper */
+  --color-accent:  #A3171D;
+  --color-success: #2F6B3A;
+  --color-warning: #8A5A00;
+
+  /* Canvas */
+  --canvas-dot-color:  rgba(74, 52, 26, 0.10);
+  --canvas-grid-color: rgba(74, 52, 26, 0.04);
+  --canvas-bg:         #EFE3CE;
+
+  /* Glass */
+  --glass-tint:         rgba(255, 248, 235, 0.55);
+  --glass-specular:     rgba(255, 255, 255, 0.70);
+  --glass-bezel-shadow: rgba(74, 52, 26, 0.08);
+  --glass-cast-shadow:  rgba(74, 52, 26, 0.18);
+  --glass-frost:        rgba(239, 227, 206, 0.78);
+
+  /* States */
+  --state-hover:             rgba(74, 52, 26, 0.06);
+  --state-active:            rgba(74, 52, 26, 0.12);
+  --state-focus-ring:        2px solid rgba(74, 52, 26, 0.55);
+  --state-focus-offset:      3px;
+  --state-disabled-opacity:  0.35;
+}
+
 /* ── REDUCED MOTION ──────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
