@@ -54,7 +54,13 @@ const EXPORT_FORMATS = [
   {
     id: 'svg-optimized',
     label: 'SVG markup (optimised)',
-    build: (scene) => toOptimizedSvg(scene).markup,
+    build: (scene) => {
+      const { markup, savings } = toOptimizedSvg(scene);
+      if (savings && savings.savedPercent !== undefined) {
+        return { markup, savedPercent: savings.savedPercent };
+      }
+      return { markup, savedPercent: 0 };
+    },
   },
 ];
 

@@ -86,7 +86,9 @@ function processElementAttributes(tagName, attrString, selfClose) {
     const name = attrs[i].name;
     if (seen.has(name)) continue;
     seen.add(name);
-    processed.push({ name, value: roundNumericValue(attrs[i].value) });
+    const value = roundNumericValue(attrs[i].value);
+    if (shouldStripAttribute(name, value)) continue;
+    processed.push({ name, value });
   }
   processed.reverse();
 
@@ -182,7 +184,10 @@ function removeEmptyContainers(markup) {
   let previous;
   do {
     previous = result;
-    result = result.replace(/<g(?:\s[^>]*)?>\s*<\/g>/gi, '');
+    result = result.replace(/<g(\s[^>]*)?>\s*<\/g>/gi, (match, attrs) => {
+      const hasIdentity = /\s(?:id|class)\s*=/i.test(attrs || '');
+      return hasIdentity ? match : '';
+    });
   } while (result !== previous);
   return result;
 }
@@ -231,9 +236,16 @@ export function optimizeSvgMarkup(markup, options = {}) {
   return result;
 }
 
+const textEncoder = new TextEncoder();
+
+function byteLength(value) {
+  if (typeof value !== 'string') return 0;
+  return textEncoder.encode(value).length;
+}
+
 export function estimateSvgSavings(original, optimised) {
-  const originalBytes = Buffer.byteLength(original, 'utf8');
-  const optimisedBytes = Buffer.byteLength(optimised, 'utf8');
+  const originalBytes = byteLength(original);
+  const optimisedBytes = byteLength(optimised);
   const savedBytes = originalBytes - optimisedBytes;
   const savedPercent = originalBytes > 0 ? Math.round((savedBytes / originalBytes) * 100) : 0;
 

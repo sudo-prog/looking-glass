@@ -4,6 +4,13 @@ import { readFile, writeFile } from 'fs/promises';
 import { resolve } from 'path';
 import { optimizeSvgMarkup } from '../src/lib/scenes/svgOptimizer.js';
 
+const textEncoder = new TextEncoder();
+
+function byteLength(value) {
+  if (typeof value !== 'string') return 0;
+  return textEncoder.encode(value).length;
+}
+
 async function processFile(filePath, write = false) {
   const originalContent = await readFile(filePath, 'utf8');
   const optimizedContent = optimizeSvgMarkup(originalContent);
@@ -23,8 +30,8 @@ async function processFile(filePath, write = false) {
     return;
   }
 
-  const originalBytes = Buffer.byteLength(originalContent, 'utf8');
-  const optimizedBytes = Buffer.byteLength(optimizedContent, 'utf8');
+  const originalBytes = byteLength(originalContent);
+  const optimizedBytes = byteLength(optimizedContent);
   const savedBytes = originalBytes - optimizedBytes;
   const savedPercent = originalBytes > 0 ? Math.round((savedBytes / originalBytes) * 100) : 0;
 
