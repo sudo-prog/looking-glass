@@ -8,6 +8,7 @@ import {
   toGsapBundle,
   toEmbedHtml,
   toSvgMarkup,
+  toOptimizedSvg,
   minifySvgMarkup,
 } from '../lib/scenes/sceneExport.js';
 
@@ -49,6 +50,11 @@ const EXPORT_FORMATS = [
     id: 'svg-minified',
     label: 'SVG markup (minified)',
     build: (scene) => minifySvgMarkup(toSvgMarkup(scene)),
+  },
+  {
+    id: 'svg-optimized',
+    label: 'SVG markup (optimised)',
+    build: (scene) => toOptimizedSvg(scene).markup,
   },
 ];
 
