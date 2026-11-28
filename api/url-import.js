@@ -1,4 +1,5 @@
 import { resolve4, resolve6 } from 'node:dns/promises';
+import { isIP } from 'node:net';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -96,8 +97,25 @@ export default async function handler(req, res) {
     // IPv6
     if (cleanIp.includes(':')) {
       const n = cleanIp.toLowerCase();
+      // IPv4-mapped / IPv4-compatible IPv6: ::ffff:127.0.0.1, ::ffff:7f00:1, ::127.0.0.1
+      const mappedMatch = n.match(/^(?:::ffff:|::)(\d{1,3}(?:\.\d{1,3}){3})$/);
+      if (mappedMatch) {
+        return isPrivateOrReserved(mappedMatch[1]);
+      }
+      const hexMatch = n.match(/^(?:::ffff:|::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+      if (hexMatch) {
+        const high = parseInt(hexMatch[1], 16);
+        const low = parseInt(hexMatch[2], 16);
+        const octet1 = (high >> 8) & 0xff;
+        const octet2 = high & 0xff;
+        const octet3 = (low >> 8) & 0xff;
+        const octet4 = low & 0xff;
+        return isPrivateOrReserved(`${octet1}.${octet2}.${octet3}.${octet4}`);
+      }
       if (n === '::1' || n === '0:0:0:0:0:0:0:1') return true; // ::1
       if (n.startsWith('fc') || n.startsWith('fd')) return true; // fc00::/7, fd00::/8
+      const firstGroup = parseInt(n.split(':')[0] || '0', 16);
+      if (!Number.isNaN(firstGroup) && (firstGroup & 0xfe00) === 0xfc00) return true; // fc00::/7 full range
       if (n.startsWith('fe80:')) return true; // fe80::/10 link-local
     }
     return false;
@@ -106,7 +124,7 @@ export default async function handler(req, res) {
   async function checkHostAllowed(host) {
     const cleanHost = cleanHostname(host);
     // Already an IP address → check directly, no DNS needed
-    if (cleanHost.includes('.') || cleanHost.includes(':')) {
+    if (isIP(cleanHost) !== 0) {
       if (isPrivateOrReserved(cleanHost)) {
         return { allowed: false, reason: 'private_ip', ip: cleanHost };
       }

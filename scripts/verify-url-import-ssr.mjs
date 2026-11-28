@@ -58,6 +58,13 @@ const cases = [
   ['http://[::1]/', '403', 'loopback ::1'],
   ['file:///etc/passwd', '400', 'file: scheme'],
   ['http://100.64.0.1/', '403', 'CGNAT 100.64.x'],
+  ['http://localhost.localdomain/', '403', 'dotted hostname resolving to loopback ::1'],
+  ['http://ip6-localhost.localdomain/', '403', 'dotted IPv6 hostname resolving to ::1'],
+  ['http://ThinkPad-T460.localdomain/', '403', 'dotted hostname resolving to loopback'],
+  ['http://[::ffff:127.0.0.1]/', '403', 'IPv4-mapped IPv6 loopback'],
+  ['http://[::ffff:169.254.169.254]/', '403', 'IPv4-mapped IPv6 AWS metadata'],
+  ['http://[::ffff:10.0.0.1]/', '403', 'IPv4-mapped IPv6 private'],
+  ['http://[::ffff:192.168.1.1]/', '403', 'IPv4-mapped IPv6 private'],
   ['http://example.com/', 'not403', 'public host (will attempt fetch, expect 502/504 upstream)'],
 ];
 

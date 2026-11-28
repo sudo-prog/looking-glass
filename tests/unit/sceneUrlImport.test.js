@@ -5,19 +5,36 @@ import { validateScene } from '../../src/lib/sceneSchema.js';
 const svgWithPath = '<svg viewBox="0 0 100 100"><title>Circle</title><path d="M50 10 A40 40 0 1 1 50 90" fill="blue"/></svg>';
 const svgWithLabel = '<svg viewBox="0 0 100 100" aria-label="Square"><rect x="0" y="0" width="100" height="100"/></svg>';
 
+function makeRes() {
+  const state = { statusCode: null, jsonBody: null };
+  const res = {
+    status(code) {
+      state.statusCode = code;
+      return res;
+    },
+    json(body) {
+      state.jsonBody = body;
+      return res;
+    }
+  };
+  return { res, state };
+}
+
+function makeReq(url) {
+  return { method: 'POST', body: JSON.stringify({ url }) };
+}
+
 describe('sceneUrlImport', () => {
   describe('pickPrioritySvgs', () => {
     it('orders svgs with path data first, then by segment count', () => {
       const svgs = [
-        svgWithLabel,                                             // no path, label only
-        svgWithPath,                                              // has path, 2 segments
-        '<svg><path d="M0 0 L10 10 M20 20 L30 30 M40 40 L50 50"/></svg>', // 3 segments
+        svgWithLabel,
+        svgWithPath,
+        '<svg><path d="M0 0 L10 10 M20 20 L30 30 M40 40 L50 50"/></svg>',
       ];
       const result = pickPrioritySvgs(svgs, 3);
       expect(result).toHaveLength(3);
-      // SVG with path data should come first
       expect(result[0].hasPath).toBe(true);
-      // The one with no path should be last
       expect(result[result.length - 1].hasPath).toBe(false);
     });
 
@@ -49,7 +66,6 @@ describe('sceneUrlImport', () => {
 
       expect(scene).toBeDefined();
       expect(scene.name).toBe('Example');
-      // Both svgs have path data, so both should be 'path' elements
       const pathElements = scene.elements.filter((el) => el.kind === 'path');
       expect(pathElements.length).toBeGreaterThanOrEqual(2);
       pathElements.forEach((el) => {
@@ -87,7 +103,6 @@ describe('sceneUrlImport', () => {
       const scene = buildSceneFromPage(payload);
 
       expect(scene).toBeDefined();
-      // Should have rect + text elements (not path)
       const kinds = scene.elements.map((el) => el.kind);
       expect(kinds).toContain('rect');
       expect(kinds).toContain('text');
@@ -125,23 +140,19 @@ describe('sceneUrlImport', () => {
     });
 
     it('handles malformed / null input without throwing', () => {
-      // null
       let scene = buildSceneFromPage(null);
       expect(scene).toBeDefined();
       expect(validateScene(scene).ok).toBe(true);
 
-      // undefined
       scene = buildSceneFromPage(undefined);
       expect(scene).toBeDefined();
       expect(validateScene(scene).ok).toBe(true);
 
-      // empty object
       scene = buildSceneFromPage({});
       expect(scene).toBeDefined();
       expect(scene.elements).toBeInstanceOf(Array);
       expect(validateScene(scene).ok).toBe(true);
 
-      // svgs is not an array
       scene = buildSceneFromPage({ title: 'X', svgs: 'not-an-array' });
       expect(scene).toBeDefined();
       expect(validateScene(scene).ok).toBe(true);
@@ -153,10 +164,9 @@ describe('sceneUrlImport', () => {
     });
 
     it('skips oversized svg blocks (> 64 KB)', () => {
-      const hugeSvg = '<svg>' + 'x'.repeat(70000) + '</svg>'; // well over 64 KB
+      const hugeSvg = '<svg>' + 'x'.repeat(70000) + '</svg>';
       const payload = { title: 'Big', svgs: [hugeSvg, svgWithPath] };
       const scene = buildSceneFromPage(payload);
-      // The huge svg should be filtered out, so only svgWithPath remains
       expect(scene.elements.length).toBeLessThanOrEqual(1);
       const pathElement = scene.elements.find((el) => el.kind === 'path');
       expect(pathElement).toBeDefined();
@@ -174,6 +184,29 @@ describe('sceneUrlImport', () => {
     it('handles null / empty scene gracefully', () => {
       expect(summarizeForToast(null)).toBe('Imported scene');
       expect(summarizeForToast({})).toBe('Imported scene');
+    });
+  });
+
+  async function importHandler() {
+    const m = await import('../../api/url-import.js');
+    return m.default;
+  }
+
+  describe('SSRF host blocking', () => {
+    it('rejects dotted hostname resolving to loopback', async () => {
+      const handler = await importHandler();
+      const { res, state } = makeRes();
+      const req = makeReq('http://localhost.localdomain/');
+      await handler(req, res);
+      expect(state.statusCode).toBe(403);
+    });
+
+    it('rejects IPv4-mapped IPv6 loopback address', async () => {
+      const handler = await importHandler();
+      const { res, state } = makeRes();
+      const req = makeReq('http://[::ffff:127.0.0.1]/');
+      await handler(req, res);
+      expect(state.statusCode).toBe(403);
     });
   });
 });
