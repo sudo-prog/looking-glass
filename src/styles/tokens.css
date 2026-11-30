@@ -120,7 +120,7 @@
   --text-disabled:  #444444; /* 40% — disabled, timestamps */
 
   /* Accent — an interrupt, never a decoration */
-  --color-accent:  #D71921;
+  --color-accent:  #F04A52;
   --color-success: #22C55E;
   --color-warning: #F59E0B;
 
@@ -173,7 +173,7 @@
   --text-disabled:  #B0AA9F;
 
   /* Accent — unchanged */
-  --color-accent:  #D71921;
+  --color-accent:  #B81A21;
   --color-success: #16A34A;
   --color-warning: #D97706;
 
@@ -224,7 +224,7 @@
   --text-disabled:  #A9957A;
 
   /* Accent — deepened for AA contrast on warm paper */
-  --color-accent:  #A3171D;
+  --color-accent:  #8F1418;
   --color-success: #2F6B3A;
   --color-warning: #8A5A00;
 

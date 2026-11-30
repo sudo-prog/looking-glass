@@ -1,14 +1,14 @@
 # Design System A11y Contrast Report
 
-Generated: 2026-11-06T15:46:38.760Z
+Generated: 2026-11-30T15:15:06.404Z
 
 WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AAA large 4.5:1
 
 | Metric | Value |
 |---|---|
-| Total pairs | 156 |
-| Passed | 96 |
-| Failed | 60 |
+| Total pairs | 154 |
+| Passed | 103 |
+| Failed | 51 |
 
 ## Dark theme
 
@@ -34,11 +34,11 @@ WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AA
 | text-disabled / color-bg-overlay | #444444 | #181818 | 1.82 | req | FAIL |
 | text-disabled / color-bg-card | #444444 | #141414 | 1.89 | req | FAIL |
 | text-disabled / canvas-bg | #444444 | #0A0A0A | 2.03 | req | FAIL |
-| color-accent / color-bg | #D71921 | #0A0A0A | 3.82 | req | FAIL |
-| color-accent / color-bg-raised | #D71921 | #111111 | 3.64 | req | FAIL |
-| color-accent / color-bg-overlay | #D71921 | #181818 | 3.42 | req | FAIL |
-| color-accent / color-bg-card | #D71921 | #141414 | 3.55 | req | FAIL |
-| color-accent / canvas-bg | #D71921 | #0A0A0A | 3.82 | req | FAIL |
+| color-accent / color-bg | #F04A52 | #0A0A0A | 5.47 | AA (4.5) | PASS |
+| color-accent / color-bg-raised | #F04A52 | #111111 | 5.22 | AA (4.5) | PASS |
+| color-accent / color-bg-overlay | #F04A52 | #181818 | 4.91 | AA (4.5) | PASS |
+| color-accent / color-bg-card | #F04A52 | #141414 | 5.09 | AA (4.5) | PASS |
+| color-accent / canvas-bg | #F04A52 | #0A0A0A | 5.47 | AA (4.5) | PASS |
 | color-success / color-bg | #22C55E | #0A0A0A | 8.69 | AAA (4.5) | PASS |
 | color-success / color-bg-raised | #22C55E | #111111 | 8.29 | AAA (4.5) | PASS |
 | color-success / color-bg-overlay | #22C55E | #181818 | 7.79 | AAA (4.5) | PASS |
@@ -90,7 +90,7 @@ WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AA
 | color-gray-200 / color-bg-card | #BBBBBB | #141414 | 9.60 | AAA (4.5) | PASS |
 | color-gray-200 / canvas-bg | #BBBBBB | #0A0A0A | 10.31 | AAA (4.5) | PASS |
 
-**Dark theme totals: 75 pairs — 50 pass, 25 fail**
+**Dark theme totals: 75 pairs — 55 pass, 20 fail**
 
 ## Light theme
 
@@ -116,11 +116,11 @@ WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AA
 | text-disabled / color-bg-overlay | #B0AA9F | #E5E0D8 | 1.76 | req | FAIL |
 | text-disabled / color-bg-card | #B0AA9F | #F8F6F2 | 2.14 | req | FAIL |
 | text-disabled / canvas-bg | #B0AA9F | #F5F2EE | 2.07 | req | FAIL |
-| color-accent / color-bg | #D71921 | #F5F2EE | 4.65 | AA (4.5) | PASS |
-| color-accent / color-bg-raised | #D71921 | #EDE9E3 | 4.29 | req | FAIL |
-| color-accent / color-bg-overlay | #D71921 | #E5E0D8 | 3.95 | req | FAIL |
-| color-accent / color-bg-card | #D71921 | #F8F6F2 | 4.80 | AA (4.5) | PASS |
-| color-accent / canvas-bg | #D71921 | #F5F2EE | 4.65 | AA (4.5) | PASS |
+| color-accent / color-bg | #B81A21 | #F5F2EE | 5.87 | AA (4.5) | PASS |
+| color-accent / color-bg-raised | #B81A21 | #EDE9E3 | 5.41 | AA (4.5) | PASS |
+| color-accent / color-bg-overlay | #B81A21 | #E5E0D8 | 4.98 | AA (4.5) | PASS |
+| color-accent / color-bg-card | #B81A21 | #F8F6F2 | 6.07 | AA (4.5) | PASS |
+| color-accent / canvas-bg | #B81A21 | #F5F2EE | 5.87 | AA (4.5) | PASS |
 | color-success / color-bg | #16A34A | #F5F2EE | 2.95 | req | FAIL |
 | color-success / color-bg-raised | #16A34A | #EDE9E3 | 2.73 | req | FAIL |
 | color-success / color-bg-overlay | #16A34A | #E5E0D8 | 2.51 | req | FAIL |
@@ -172,7 +172,7 @@ WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AA
 | color-gray-200 / color-bg-card | #2E2B27 | #F8F6F2 | 13.05 | AAA (4.5) | PASS |
 | color-gray-200 / canvas-bg | #2E2B27 | #F5F2EE | 12.62 | AAA (4.5) | PASS |
 
-**Light theme totals: 75 pairs — 42 pass, 33 fail**
+**Light theme totals: 75 pairs — 44 pass, 31 fail**
 
 ## themeConfig.js runtime defaults
 
@@ -182,8 +182,6 @@ WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AA
 | text-primary (config) / color-bg (config default dark) | #F5F5F5 | #0A0A0A | 18.16 | AAA (3) | PASS |
 | text-secondary (config) / canvas-bg (config default dark) | #999999 | #0A0A0A | 6.95 | AAA (3) | PASS |
 | text-secondary (config) / color-bg (config default dark) | #999999 | #0A0A0A | 6.95 | AAA (3) | PASS |
-| accent (config) / canvas-bg (config default dark) | #D71921 | #0A0A0A | 3.82 | req | FAIL |
-| accent (config) / color-bg (config default dark) | #D71921 | #0A0A0A | 3.82 | req | FAIL |
 
-**themeConfig.js runtime defaults totals: 6 pairs — 4 pass, 2 fail**
+**themeConfig.js runtime defaults totals: 4 pairs — 4 pass, 0 fail**
 
