@@ -4,15 +4,15 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-// Mock localStorage since vitest doesn't expose it by default
+// Mock localStorage since vitest doesn't expose it by default.
+// Capture the real jsdom storage before shadowing it so the mock is a
+// faithful passthrough (no recursion, no double-encoding).
+const realStorage = window.localStorage;
 const localStorageMock = {
-  getItem: () => null,
-  setItem: (key, value) => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {}
-  },
-  removeItem: () => {},
+  getItem: (key) => realStorage.getItem(key),
+  setItem: (key, value) => realStorage.setItem(key, value),
+  removeItem: (key) => realStorage.removeItem(key),
+  clear: () => realStorage.clear(),
 };
 
 Object.defineProperty(window, 'localStorage', { value: localStorageMock });
