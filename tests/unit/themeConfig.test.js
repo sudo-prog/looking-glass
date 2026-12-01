@@ -4,20 +4,21 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-// Mock localStorage since vitest doesn't expose it by default.
-// Capture the real jsdom storage before shadowing it so the mock is a
-// faithful passthrough (no recursion, no double-encoding).
-const realStorage = window.localStorage;
-const localStorageMock = {
-  getItem: (key) => realStorage.getItem(key),
-  setItem: (key, value) => realStorage.setItem(key, value),
-  removeItem: (key) => realStorage.removeItem(key),
-  clear: () => realStorage.clear(),
-};
-
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
-
 import { THEME_MODES, isRegisteredThemeMode, THEME_DEFAULTS, applyThemeConfig, loadThemeConfig } from '../../src/utils/themeConfig.js';
+
+// stub the bare localStorage global for storage-backed code paths
+// each test starts with a clean in-memory store
+beforeEach(() => {
+  vi.stubGlobal('localStorage', {
+    _store: {},
+    getItem(k) { return Object.prototype.hasOwnProperty.call(this._store, k) ? this._store[k] : null; },
+    setItem(k, v) { this._store[k] = String(v); },
+    removeItem(k) { delete this._store[k]; },
+    clear() { this._store = {}; },
+    get length() { return Object.keys(this._store).length; },
+    key(i) { return Object.keys(this._store)[i] ?? null; },
+  });
+});
 
 describe('themeConfig theme modes', () => {
   it('registers dark, light and the wellness sepia mode', () => {
