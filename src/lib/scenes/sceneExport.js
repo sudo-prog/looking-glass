@@ -468,10 +468,17 @@ export function toEmbedHtml(scene) {
 
 // NEW EXPORT: toOptimizedSvg
 export function toOptimizedSvg(scene) {
-  const original = toSvgMarkup(scene);
-  const markup = optimizeSvgMarkup(original);
-  const savings = estimateSvgSavings(original, markup);
-  return { markup, savings };
+  let result;
+  try {
+    const original = toSvgMarkup(scene);
+    const markup = optimizeSvgMarkup(original);
+    const savings = estimateSvgSavings(original, markup);
+    result = { markup, savings };
+  } catch (e) {
+    // If optimization throws (malformed scene), return zeroed values.
+    result = { markup: '', savings: null };
+  }
+  return result;
 }
 
 // NEW EXPORT: minifySvgMarkup

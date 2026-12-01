@@ -54,12 +54,10 @@ const EXPORT_FORMATS = [
   {
     id: 'svg-optimized',
     label: 'SVG markup (optimised)',
-    build: (scene) => {
-      const { markup, savings } = toOptimizedSvg(scene);
-      if (savings && savings.savedPercent !== undefined) {
-        return { markup, savedPercent: savings.savedPercent };
-      }
-      return { markup, savedPercent: 0 };
+    build: (scene) => toOptimizedSvg(scene).markup,
+    savings: (scene) => {
+      const result = toOptimizedSvg(scene);
+      return result.savings ? result.savings.savedPercent : 0;
     },
   },
 ];
@@ -184,9 +182,12 @@ export default function SceneExportMenu({ scene, onClose, onExported }) {
                   fontFamily: 'var(--font-ui)',
                   fontSize: '10px',
                   color: 'var(--text-secondary)',
+                  marginLeft: 'auto',
                 }}
               >
-                Copy
+                {format.savings
+                  ? Math.round(format.savings(scene)) + '%'
+                  : 'Copy'}
               </span>
             </button>
           ))}
