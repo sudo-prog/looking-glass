@@ -38,13 +38,16 @@ function shouldStripAttribute(name, value) {
   // fill="none" and stroke="none" are NOT defaults and MUST be kept.
   if (name === 'fill' && value === 'none') return false;
   if (name === 'stroke' && value === 'none') return false;
-  
+
   // Never strip preserved attributes (id, class, style, etc.)
   if (PRESERVED_ATTRIBUTES.has(name)) return false;
-  
+
   if (!(name in DEFAULT_VALUES)) return false;
-  const rounded = roundNumericValue(value);
-  return rounded === DEFAULT_VALUES[name];
+  const original = Number(value);
+  if (Number.isNaN(original)) return false;
+  const rounded = Math.round(original * 1000) / 1000;
+  // Only strip if the ORIGINAL numeric value exactly equals the default
+  return original === Number(DEFAULT_VALUES[name]);
 }
 
 function removeXmlComments(markup) {
@@ -52,18 +55,21 @@ function removeXmlComments(markup) {
 }
 
 function removeMetadataDescTitle(markup) {
+  // Remove <metadata>, <desc> and <title> blocks entirely.
   return markup
     .replace(/<metadata[\s\S]*?<\/metadata>/gi, '')
     .replace(/<desc[\s\S]*?<\/desc>/gi, '')
-    .replace(/<title[\s\S]*?<\/title>/gi, '');
+    .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '');
 }
 
 function parseAttributes(attrString) {
   const attrs = [];
-  const regex = /([^\s=/>]+)\s*=\s*"((?:[^"\\]|\\.)*)"/g;
+  const regex = /([^\s=/>]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g;
   let match;
   while ((match = regex.exec(attrString)) !== null) {
-    attrs.push({ name: match[1], value: match[2].replace(/^"|"$/g, '') });
+    // Prefer double-quoted capture, fall back to single-quoted
+    const value = match[2] !== undefined ? match[2] : match[3];
+    attrs.push({ name: match[1], value: value });
   }
   return attrs;
 }
@@ -129,6 +135,11 @@ function processElements(markup) {
           inQuotes = true;
           quoteChar = c;
         } else if (inQuotes && c === quoteChar) {
+          // Check if this is an escaped quote
+          if (j > i + 1 && markup[j - 1] === '\\') {
+            // Escaped quote, stay in quotes
+            continue;
+          }
           inQuotes = false;
         } else if (!inQuotes && c === '>') {
           tagEnd = j;

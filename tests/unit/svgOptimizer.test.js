@@ -107,7 +107,7 @@ describe('svgOptimizer', () => {
       const { JSDOM } = require('jsdom');
       const dom = new JSDOM(result, { url: 'data:image/svg+xml,<svg></svg>' });
       const parserError = dom.window.document.querySelector('parsererror');
-      expect(parserError).toBeNull;
+      expect(parserError).toBeNull();
     });
   });
 
@@ -214,7 +214,7 @@ describe('svgOptimizer', () => {
       const { JSDOM } = require('jsdom');
       const dom = new JSDOM(result, { url: 'data:image/svg+xml,<svg></svg>' });
       const parserError = dom.window.document.querySelector('parsererror');
-      expect(parserError).toBeNull;
+      expect(parserError).toBeNull();
     });
   });
 });
