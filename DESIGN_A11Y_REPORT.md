@@ -1,6 +1,6 @@
 # Design System A11y Contrast Report
 
-Generated: 2026-11-30T15:15:06.404Z
+Generated: 2026-12-01T15:34:51.051Z
 
 WCAG 2.1 thresholds — AA normal 4.5:1 | AA large 3.0:1 | AAA normal 7.0:1 | AAA large 4.5:1
 
