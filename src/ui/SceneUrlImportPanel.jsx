@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { toast } from 'react-hot-toast';
-import { buildSceneFromPage, pickPrioritySvgs, summarizeForToast } from '../../src/lib/scenes/sceneUrlImport.js';
+import { buildSceneFromPage } from '../../src/lib/scenes/sceneUrlImport.js';
+import { validateScene } from '../lib/sceneSchema.js';
 
 const buttonStyle = {
   display: 'flex',
@@ -62,7 +63,12 @@ export default function SceneUrlImportPanel({ onImported, onClose }) {
         return;
       }
       if (!response.ok) {
-        toast.error('Upstream error: ' + response.status);
+        let message = `Request failed (${response.status})`;
+        try {
+          const errorBody = await response.json();
+          if (errorBody && errorBody.error) message = errorBody.error;
+        } catch {}
+        toast.error('Import failed: ' + message);
         return;
       }
 
@@ -81,18 +87,9 @@ export default function SceneUrlImportPanel({ onImported, onClose }) {
 
       setShowPreview(true);
     } catch (err) {
-      const message = err?.message || String(err);
-      if (message === 'TIMEOUT') {
-        toast.error('Request timed out (8s limit)');
-      } else if (message === 'BLOCKED_HOST') {
-        toast.error('Access blocked: private or reserved IP detected');
-      } else if (message === 'BODY_TOO_LARGE') {
-        toast.error('Response body too large');
-      } else if (message.includes('UPSTREAM_')) {
-        toast.error('Failed to fetch the URL');
-      } else {
-        toast.error('Import failed: ' + message);
-      }
+      // Transport-level failure (DNS, ECONNREFUSED, offline...): the server never
+      // rejects with those strings, so surface a generic network message.
+      toast.error('Could not reach the import service');
     } finally {
       setLoading(false);
     }
@@ -158,6 +155,7 @@ export default function SceneUrlImportPanel({ onImported, onClose }) {
               width: '100%',
               marginTop: '4px',
               minHeight: '44px',
+              minWidth: '44px',
               padding: '0 12px',
               border: '1px solid var(--color-border)',
               borderRadius: 'var(--radius-md, 8px)',
@@ -180,9 +178,11 @@ export default function SceneUrlImportPanel({ onImported, onClose }) {
             <p style={{ margin: '4px 0 12px', fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--text-secondary)' }}>
               {previewScene.name} — {previewScene.elements.length} element{previewScene.elements.length === 1 ? '' : 's'}
             </p>
-            <p style={{ margin: '4px 0 12px', fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--text-disabled)' }}>
-              {previewScene.description || '(no description)'}
-            </p>
+            {previewScene.description && (
+              <p style={{ margin: '4px 0 12px', fontFamily: 'var(--font-ui)', fontSize: '13px', color: 'var(--text-disabled)' }}>
+                {previewScene.description}
+              </p>
+            )}
           </div>
         )}
 

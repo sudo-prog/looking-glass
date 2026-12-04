@@ -30,7 +30,6 @@ import SceneShareModal from './SceneShareModal.jsx';
 import SceneLibraryPanel from './SceneLibraryPanel.jsx';
 import SceneA11yPanel from './SceneA11yPanel.jsx';
 import { createScene, createElement, validateScene } from '../lib/sceneSchema.js';
-import { buildSceneFromPage, pickPrioritySvgs, summarizeForToast } from '../lib/scenes/sceneUrlImport.js';
 import { getPresetVariants } from './AnimationPresets.jsx';
 import SceneGalleryPanel from './SceneGalleryPanel.jsx';
 import SceneExportMenu from './SceneExportMenu.jsx';
@@ -239,11 +238,13 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
       if (!validateScene(next).ok) return prev;
       return next;
     });
-    setSelectedId(null);
-    setCurrentTime(0);
-    setPlaying(false);
-    toast.success('Imported from URL');
-    recordEvent({ ts: Date.now(), kind: 'url_import', payload: { sceneId: importedScene.id } });
+    if (importedScene.elements.length > 0) {
+      setSelectedId(null);
+      setCurrentTime(0);
+      setPlaying(false);
+      toast.success('Imported from URL');
+      recordEvent({ ts: Date.now(), kind: 'url_import', payload: { sceneId: importedScene.id } });
+    }
   }, []);
 
   // AI scene enhancer: apply one mode to the current scene via the pure helper.
