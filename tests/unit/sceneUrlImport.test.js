@@ -208,5 +208,15 @@ describe('sceneUrlImport', () => {
       await handler(req, res);
       expect(state.statusCode).toBe(403);
     });
+
+    it('rejects public hostname that resolves to private IP (DNS rebinding guard)', async () => {
+      const handler = await importHandler();
+      const { res, state } = makeRes();
+      // localtest.me resolves to 127.0.0.1 via public DNS; demonstrates the
+      // rebinding protection that re-checks resolved IPs before every fetch.
+      const req = makeReq('http://localtest.me/');
+      await handler(req, res);
+      expect(state.statusCode).toBe(403);
+    });
   });
 });

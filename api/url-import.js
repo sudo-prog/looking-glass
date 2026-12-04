@@ -167,6 +167,17 @@ export default async function handler(req, res) {
         throw new Error('BLOCKED_HOST');
       }
 
+      // ── fresh re-validation of the hostname (DNS rebinding window) ──────
+      const freshCheck = await checkHostAllowed(currentParsed.hostname);
+      if (!freshCheck.allowed) {
+        logError('url_import_blocked_host_redirect', new Error('Private IP on fresh check'), {
+          hostname: currentParsed.hostname,
+          ip: freshCheck.ip,
+          redirectCount,
+        });
+        throw new Error('BLOCKED_HOST');
+      }
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
 
