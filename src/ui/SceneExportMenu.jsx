@@ -185,8 +185,8 @@ export default function SceneExportMenu({ scene, onClose, onExported }) {
                   marginLeft: 'auto',
                 }}
               >
-                {format.savings
-                  ? Math.round(format.savings(scene)) + '%'
+                {format.savings && Number.isFinite(format.savings(scene))
+                  ? '\u2212' + Math.abs(Math.round(format.savings(scene))) + '%'
                   : 'Copy'}
               </span>
             </button>
