@@ -33,6 +33,7 @@ import { createScene, createElement, validateScene } from '../lib/sceneSchema.js
 import { getPresetVariants } from './AnimationPresets.jsx';
 import SceneGalleryPanel from './SceneGalleryPanel.jsx';
 import SceneExportMenu from './SceneExportMenu.jsx';
+import SceneUrlImportPanel from './SceneUrlImportPanel.jsx';
 import { ENHANCER_MODES, enhanceScene } from '../lib/scenes/sceneEnhance.js';
 import { recordEvent } from '../lib/analytics/usageStore.js';
 import SceneStateMachinePanel from './SceneStateMachinePanel.jsx';
@@ -108,6 +109,7 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   const [showExport, setShowExport] = useState(false);
   const [showTour, setShowTour] = useState(() => !hasSeenScenesTour());
   const [generatingVariant, setGeneratingVariant] = useState(false);
+  const [showUrlImport, setShowUrlImport] = useState(false);
   const [machineVersion, setMachineVersion] = useState(0);
   const rafRef = useRef(null);
   const elementMachinesRef = useRef(null);
@@ -226,6 +228,23 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
   // Export: record which format was successfully copied to the clipboard.
   const handleExported = useCallback((format) => {
     recordEvent({ ts: Date.now(), kind: 'export', payload: { format } });
+  }, []);
+
+  const handleImported = useCallback((importedScene) => {
+    if (!importedScene) return;
+    setScene((prev) => {
+      const next = { ...prev, elements: [...prev.elements, ...importedScene.elements] };
+      // Validate defensively (keeps state consistent with the schema).
+      if (!validateScene(next).ok) return prev;
+      return next;
+    });
+    if (importedScene.elements.length > 0) {
+      setSelectedId(null);
+      setCurrentTime(0);
+      setPlaying(false);
+      toast.success('Imported from URL');
+      recordEvent({ ts: Date.now(), kind: 'url_import', payload: { sceneId: importedScene.id } });
+    }
   }, []);
 
   // AI scene enhancer: apply one mode to the current scene via the pure helper.
@@ -390,6 +409,20 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
           }}
         >
           Export
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowUrlImport(true)}
+          aria-label="Import from URL"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '44px', minWidth: '44px',
+            padding: '0 12px', flexShrink: 0,
+            border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)',
+            background: 'var(--glass-frost)', color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', cursor: 'pointer',
+          }}
+        >
+          Import from URL
         </button>
         <button
           type="button"
@@ -610,6 +643,14 @@ export default function ScenesWorkspace({ onClose, initialScene = null }) {
       {/* Export formats (React/Framer, Cursor, Lottie, GSAP, embed, SVG) */}
       {showExport && (
         <SceneExportMenu scene={scene} onClose={() => setShowExport(false)} onExported={handleExported} />
+      )}
+
+      {/* Website URL import */}
+      {showUrlImport && (
+        <SceneUrlImportPanel
+          onImported={handleImported}
+          onClose={() => setShowUrlImport(false)}
+        />
       )}
 
       {/* Scenes tour (first-run onboarding) */}
