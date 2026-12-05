@@ -164,7 +164,10 @@ const SECTION_FLYOUTS = {
   },
 };
 
-export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen }) {
+export default function LiquidGlassSidebar({
+  onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote,
+  onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onShortcutsOpen,
+}) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeItem, setActiveItem] = useState('canvas');
@@ -291,6 +294,7 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     else if (id === 'immich')       onImmichOpen?.();
     else if (id === 'versions')     onVersionsOpen?.();
     else if (id === 'tokens')       onTokensOpen?.();
+    else if (id === 'shortcuts')    onShortcutsOpen?.();
   }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen]);
 
   const handleFlyoutClick = useCallback((id) => {

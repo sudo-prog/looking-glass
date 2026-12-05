@@ -30,6 +30,7 @@ import VersionTimeline from '../history/VersionTimeline.jsx';
 import { createAutosave } from '../history/versionAutosave.js';
 import { versionStore as historyVersionStore } from '../history/VersionStore.js';
 import TokenPreviewPanel from '../ui/TokenPreviewPanel.jsx';
+import KeyboardShortcutsPanel from '../ui/KeyboardShortcutsPanel.jsx';
 import PluginHost from '../plugins/PluginHost.jsx';
 import * as PluginRegistry from '../plugins/PluginRegistry.js';
 import ScenesWorkspace from '../ui/ScenesWorkspace.jsx';
@@ -111,6 +112,7 @@ export function App() {
   const [showImmich, setShowImmich] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [showTokens, setShowTokens] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
   const [showScenes, setShowScenes] = useState(false);
   const [scenesInitialScene, setScenesInitialScene] = useState(null);
@@ -196,6 +198,10 @@ export function App() {
         return;
       }
       if (e.key === 'Escape') {
+        if (showShortcuts) {
+          setShowShortcuts(false);
+          return;
+        }
         clearSelection();
         clearSearch();
         return;
@@ -203,7 +209,7 @@ export function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [selectedIds, search, clearSearch, clearSelection, addNote]);
+  }, [selectedIds, search, clearSearch, clearSelection, addNote, showShortcuts]);
 
   const handleUndo = useCallback(async () => {
     const result = history.current.undo();
@@ -682,6 +688,7 @@ export function App() {
         onTokensOpen={() => setShowTokens(true)}
         onPluginsOpen={() => setShowPlugins(true)}
         onScenesOpen={() => setShowScenes(true)}
+        onShortcutsOpen={() => setShowShortcuts(true)}
       />
       <div data-main-content style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <DropZoneHandler viewport={viewport} onDrop={handleDrop}>
@@ -950,7 +957,12 @@ export function App() {
         </div>
       )}
 
-      {/* AI Orb — bottom center */}
+      {/* Keyboard shortcuts legend */}
+      {showShortcuts && (
+        <KeyboardShortcutsPanel isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      )}
+
+      {/* LiquidOrb — bottom center */}
       <LiquidOrb />
 
       {/* Onboarding Tour — first launch only */}
