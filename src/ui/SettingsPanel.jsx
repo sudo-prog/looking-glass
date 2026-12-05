@@ -518,7 +518,14 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
 
               {/* ── COLORS ── */}
               <SettingsSection title="COLORS">
-                <ColorRow label="Accent Color" value={accentColor} onChange={v => { setAccentColor(v); preview({ accentColor: v }); }} />
+                <ColorRow
+                  label="Accent Color"
+                  value={accentColor || '#F04A52'}
+                  onChange={v => { setAccentColor(v); preview({ accentColor: v }); }}
+                  placeholder="Theme default"
+                  canReset={!!accentColor}
+                  resetHandler={() => { setAccentColor(''); preview({ accentColor: '' }); }}
+                />
                 <ColorRow label="Text Primary" value={textPrimary} onChange={v => { setTextPrimary(v); preview({ textPrimary: v }); }} />
                 <ColorRow label="Text Secondary" value={textSecondary} onChange={v => { setTextSecondary(v); preview({ textSecondary: v }); }} />
               </SettingsSection>
@@ -913,7 +920,7 @@ function SliderRow({ label, value, children }) {
   );
 }
 
-function ColorRow({ label, value, onChange, placeholder }) {
+function ColorRow({ label, value, onChange, placeholder, canReset = false, resetHandler }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
       <span style={sLabel}>{label}</span>
@@ -922,6 +929,20 @@ function ColorRow({ label, value, onChange, placeholder }) {
           style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', border: 'none', padding: 0, cursor: 'pointer', borderRadius: '6px', background: 'none' }} />
         <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder || '#000000'}
           style={{ width: '80px', padding: '4px 6px', borderRadius: '6px', border: '1px solid var(--color-border)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', fontSize: '10px', outline: 'none' }} />
+        {canReset && (
+          <button
+            onClick={resetHandler}
+            aria-label="Reset to theme default"
+            title="Reset to theme default"
+            style={{
+              minWidth: '44px', minHeight: '44px', padding: '6px 8px', borderRadius: '6px',
+              border: '1px solid var(--color-border)', background: 'rgba(255,255,255,0.04)',
+              color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: '9px',
+            }}
+          >
+            Reset
+          </button>
+        )}
       </div>
     </div>
   );

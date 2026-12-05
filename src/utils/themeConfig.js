@@ -23,6 +23,8 @@ export function isRegisteredThemeMode(mode) {
   return THEME_MODES.some((entry) => entry.id === mode);
 }
 
+export const LEGACY_ACCENT_DEFAULT = '#D71921';
+
 export const THEME_DEFAULTS = {
   // Glass appearance
   glassOpacity: 0.60,
@@ -32,7 +34,7 @@ export const THEME_DEFAULTS = {
   bgColor: '',              // custom page background (hex)
 
   // Colors
-  accentColor: '#D71921',
+  accentColor: '',          // '' = follow the active theme's --color-accent token
   textPrimary: '#F5F5F5',
   textSecondary: '#999999',
 
@@ -70,12 +72,32 @@ export const THEME_DEFAULTS = {
     ],
   };
 
+/**
+ * Migrate a stored legacy accent default to "no custom accent".
+ * Pre-fix installs stored '#D71921' as the default accent for every user, which
+ * fails WCAG AA on dark/light surfaces. Treat it as "follow the theme" ('').
+ * Any other custom accent is preserved untouched.
+ * @param {object} config
+ * @returns {object} the config with a migrated accentColor when needed
+ */
+export function migrateLegacyAccent(config) {
+  if (!config || typeof config !== 'object') return config;
+  const accent = (config.accentColor || '').trim();
+  if (accent.toLowerCase() === LEGACY_ACCENT_DEFAULT.toLowerCase()) {
+    return { ...config, accentColor: '' };
+  }
+  return config;
+}
+
 export function loadThemeConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...THEME_DEFAULTS };
     const parsed = JSON.parse(raw);
-    return { ...THEME_DEFAULTS, ...parsed };
+    const merged = { ...THEME_DEFAULTS, ...parsed };
+    const migrated = migrateLegacyAccent(merged);
+    if (migrated !== merged) saveThemeConfig(migrated);
+    return migrated;
   } catch {
     return { ...THEME_DEFAULTS };
   }
@@ -101,7 +123,12 @@ export function applyThemeConfig(config) {
   root.style.setProperty('--glass-menu-radius', `${thicknessMap[t.glassThickness] || 24}px`);
 
   // ── Colors ──────────────────────────────────────────
-  root.style.setProperty('--color-accent', t.accentColor);
+  const accent = (t.accentColor || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(accent)) {
+    root.style.setProperty('--color-accent', accent);
+  } else {
+    root.style.removeProperty('--color-accent');
+  }
   root.style.setProperty('--text-primary', t.textPrimary);
   root.style.setProperty('--text-secondary', t.textSecondary);
 
