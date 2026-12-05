@@ -198,6 +198,10 @@ export function App() {
         return;
       }
       if (e.key === 'Escape') {
+        if (showShortcuts) {
+          setShowShortcuts(false);
+          return;
+        }
         clearSelection();
         clearSearch();
         return;
@@ -205,7 +209,7 @@ export function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [selectedIds, search, clearSearch, clearSelection, addNote]);
+  }, [selectedIds, search, clearSearch, clearSelection, addNote, showShortcuts]);
 
   const handleUndo = useCallback(async () => {
     const result = history.current.undo();
