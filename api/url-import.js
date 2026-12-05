@@ -1,5 +1,8 @@
 import { resolve4, resolve6 } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
+import { URL } from 'node:url';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -128,25 +131,30 @@ export default async function handler(req, res) {
       if (isPrivateOrReserved(cleanHost)) {
         return { allowed: false, reason: 'private_ip', ip: cleanHost };
       }
-      return { allowed: true, reason: 'public_ip' };
+      return { allowed: true, reason: 'public_ip', ip: cleanHost, family: isIP(cleanHost) };
     }
     // Hostname → resolve via DNS, then check every address
     let addresses;
     try {
       const [v4, v6] = await Promise.allSettled([resolve4(host), resolve6(host)]);
       addresses = [];
-      if (v4.status === 'fulfilled') addresses.push(...v4.value);
-      if (v6.status === 'fulfilled') addresses.push(...v6.value);
+      if (v4.status === 'fulfilled') addresses.push(...v4.value.map(ip => ({ ip, family: 4 })));
+      if (v6.status === 'fulfilled') addresses.push(...v6.value.map(ip => ({ ip, family: 6 })));
     } catch {
-      // DNS resolution failed → let fetch fail naturally (502), don't block
-      return { allowed: true, reason: 'dns_failed' };
+      // DNS resolution failed → do NOT allow (hostname may resolve to private at fetch time)
+      return { allowed: false, reason: 'dns_failed', ip: cleanHost };
     }
-    for (const addr of addresses) {
+    if (addresses.length === 0) {
+      // No addresses resolved → treat as failure
+      return { allowed: false, reason: 'dns_failed', ip: cleanHost };
+    }
+    for (const { ip: addr } of addresses) {
       if (isPrivateOrReserved(addr)) {
         return { allowed: false, reason: 'private_ip', ip: addr };
       }
     }
-    return { allowed: true, reason: 'public_ip' };
+    // All addresses are public — pin the first one
+    return { allowed: true, reason: 'public_ip', ip: addresses[0].ip, family: addresses[0].family };
   }
 
   // ── manual redirect following with SSRF re-check on every hop ───────
@@ -167,7 +175,10 @@ export default async function handler(req, res) {
         throw new Error('BLOCKED_HOST');
       }
 
-      // ── fresh re-validation of the hostname (DNS rebinding window) ──────
+      const validatedIp = hostCheck.ip;
+      const validatedFamily = hostCheck.family;
+
+      // Fresh re-validation of the hostname (DNS rebinding window)
       const freshCheck = await checkHostAllowed(currentParsed.hostname);
       if (!freshCheck.allowed) {
         logError('url_import_blocked_host_redirect', new Error('Private IP on fresh check'), {
@@ -178,40 +189,52 @@ export default async function handler(req, res) {
         throw new Error('BLOCKED_HOST');
       }
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      // Pin the fresh check's IP to prevent DNS-rebinding.
+      // The fresh check already verified all resolved addresses are public,
+      // and we use it as the address to connect to.
+      const requestIp = freshCheck.ip;
+      const requestFamily = freshCheck.family;
 
-      let response;
-      try {
-        response = await fetch(currentUrl, {
-          method: 'GET',
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; LookingGlass/1.0; +https://looking-glass.example.com)',
-            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          },
-          signal: controller.signal,
-          redirect: 'manual',
+      const requestOptions = {
+        hostname: currentParsed.hostname,
+        port: currentParsed.port || (currentParsed.protocol === 'https:' ? 443 : 80),
+        path: currentParsed.pathname + currentParsed.search,
+        method: 'GET',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; LookingGlass/1.0; +https://looking-glass.example.com)',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+        timeout: 8000,
+        lookup: (host, opts, cb) => {
+          cb(null, [{ address: requestIp, family: requestFamily }]);
+        },
+        servername: currentParsed.hostname, // TLS SNI for https
+      };
+
+      const client = currentParsed.protocol === 'https:' ? https : http;
+      const response = await new Promise((resolve, reject) => {
+        const req = client.request(currentUrl, requestOptions, (res) => {
+          resolve(res);
         });
-      } catch (err) {
-        clearTimeout(timeoutId);
-        if (err.name === 'AbortError' || err.name === 'TimeoutError') {
-          throw new Error('TIMEOUT');
-        }
-        throw new Error('FETCH_FAILED');
-      } finally {
-        clearTimeout(timeoutId);
-      }
+        req.on('error', reject);
+        req.on('timeout', () => {
+          req.destroy();
+          reject(new Error('TIMEOUT'));
+        });
+        req.end();
+      });
 
-      const status = response.status;
-      if ((status === 301 || status === 302 || status === 303 || status === 307 || status === 308) && response.headers.has('location')) {
+      const status = response.statusCode;
+      if ((status === 301 || status === 302 || status === 303 || status === 307 || status === 308) && response.headers.location) {
         redirectCount++;
         if (redirectCount > maxRedirects) throw new Error('TOO_MANY_REDIRECTS');
         try {
-          currentUrl = new URL(response.headers.get('location'), currentUrl).href;
+          currentUrl = new URL(response.headers.location, currentUrl).href;
         } catch {
           throw new Error('INVALID_REDIRECT');
         }
-        await response.arrayBuffer().catch(() => {});
+        // Drain the response to free the socket
+        await new Promise(resolve => response.resume().on('end', resolve)).catch(() => {});
         continue;
       }
 
@@ -219,21 +242,25 @@ export default async function handler(req, res) {
 
       // Read body with 2 MB cap
       const maxSize = 2 * 1024 * 1024;
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error('NO_BODY');
-
       let receivedSize = 0;
       const chunks = [];
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        receivedSize += value.length;
-        if (receivedSize > maxSize) throw new Error('BODY_TOO_LARGE');
-        chunks.push(value);
-      }
+
+      await new Promise((resolve, reject) => {
+        response.on('data', (chunk) => {
+          receivedSize += chunk.length;
+          if (receivedSize > maxSize) {
+            response.destroy();
+            reject(new Error('BODY_TOO_LARGE'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('end', resolve);
+        response.on('error', reject);
+      });
 
       const bodyBuffer = Buffer.concat(chunks);
-      const contentType = response.headers.get('content-type') || '';
+      const contentType = response.headers['content-type'] || '';
 
       return { url: currentUrl, status, contentType, body: bodyBuffer };
     }

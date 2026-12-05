@@ -65,6 +65,7 @@ const cases = [
   ['http://[::ffff:169.254.169.254]/', '403', 'IPv4-mapped IPv6 AWS metadata'],
   ['http://[::ffff:10.0.0.1]/', '403', 'IPv4-mapped IPv6 private'],
   ['http://[::ffff:192.168.1.1]/', '403', 'IPv4-mapped IPv6 private'],
+  ['http://this-host-does-not-exist-lg.invalid/', '403', 'nonexistent host (dns_failed)'],
   ['http://example.com/', 'not403', 'public host (will attempt fetch, expect 502/504 upstream)'],
 ];
 
