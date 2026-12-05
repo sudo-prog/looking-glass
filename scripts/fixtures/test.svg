@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This is a test SVG with comments -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <metadata>
+    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+      <rdf:Description rdf:about=""/>
+    </rdf:RDF>
+  </metadata>
+  <title>Test SVG</title>
+  <desc>Description of test SVG</desc>
+  <g id="group1">
+    <rect x="0" y="0" width="100" height="100" fill="#ff0000" stroke-width="1" rx="0" ry="0" />
+    <circle cx="200" cy="100" r="50" fill="none" stroke="#0000ff" stroke-width="2" />
+    <g class="nested-group"></g>
+  </g>
+  <g id="empty-group"></g>
+  <path d="M0,0 L100,100" stroke="red" stroke-width="1" fill="none" />
+  <text x="10" y="20" fill="black" font-size="12">Test Text</text>
+</svg>

@@ -1,4 +1,5 @@
 // src/lib/scenes/sceneExport.js
+import { optimizeSvgMarkup, estimateSvgSavings } from './svgOptimizer.js';
 
 // Element kinds that can be emitted as motion.* JSX nodes.
 const EXPORTABLE_KINDS = ['rect', 'circle', 'ellipse', 'line', 'path', 'text'];
@@ -463,6 +464,21 @@ export function toEmbedHtml(scene) {
   const html = '<!doctype html><html><head><meta charset="utf-8"><style></style></head><body>' + svgMarkup + '</body></html>';
   const srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style></style></head><body>' + escapedSvg + '</body></html>';
   return { html: html, srcdoc: srcdoc };
+}
+
+// NEW EXPORT: toOptimizedSvg
+export function toOptimizedSvg(scene) {
+  let result;
+  try {
+    const original = toSvgMarkup(scene);
+    const markup = optimizeSvgMarkup(original);
+    const savings = estimateSvgSavings(original, markup);
+    result = { markup, savings };
+  } catch (e) {
+    // If optimization throws (malformed scene), return zeroed values.
+    result = { markup: '', savings: null };
+  }
+  return result;
 }
 
 // NEW EXPORT: minifySvgMarkup

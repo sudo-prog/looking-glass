@@ -8,6 +8,7 @@ import {
   toGsapBundle,
   toEmbedHtml,
   toSvgMarkup,
+  toOptimizedSvg,
   minifySvgMarkup,
 } from '../lib/scenes/sceneExport.js';
 
@@ -49,6 +50,15 @@ const EXPORT_FORMATS = [
     id: 'svg-minified',
     label: 'SVG markup (minified)',
     build: (scene) => minifySvgMarkup(toSvgMarkup(scene)),
+  },
+  {
+    id: 'svg-optimized',
+    label: 'SVG markup (optimised)',
+    build: (scene) => toOptimizedSvg(scene).markup,
+    savings: (scene) => {
+      const result = toOptimizedSvg(scene);
+      return result.savings ? result.savings.savedPercent : 0;
+    },
   },
 ];
 
@@ -172,9 +182,12 @@ export default function SceneExportMenu({ scene, onClose, onExported }) {
                   fontFamily: 'var(--font-ui)',
                   fontSize: '10px',
                   color: 'var(--text-secondary)',
+                  marginLeft: 'auto',
                 }}
               >
-                Copy
+                {format.savings && Number.isFinite(format.savings(scene))
+                  ? '\u2212' + Math.abs(Math.round(format.savings(scene))) + '%'
+                  : 'Copy'}
               </span>
             </button>
           ))}
