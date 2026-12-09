@@ -15,6 +15,7 @@ import { ScratchPad } from '../ui/ScratchPad.jsx';
 import { DropZoneHandler } from '../ui/DropZoneHandler.jsx';
 import { Toolbar } from '../ui/Toolbar.jsx';
 import { AISummarisePanel } from '../ui/AISummarisePanel.jsx';
+import { SidekickPanel } from '../ui/SidekickPanel.jsx';
 import { fetchMetadata } from '../utils/meta-fetcher.js';
 import { SmartContextMenu } from '../components/ContextMenu.jsx';
 import { TagFilterBar, TagsPanel } from '../ui/TagsSystem.jsx';
@@ -764,6 +765,8 @@ export function App() {
           onClose={() => useStore.setState({ exportDialogOpen: false })}
         />
       )}
+
+      <SidekickPanel />
 
       {lightboxItem && (
         <Lightbox

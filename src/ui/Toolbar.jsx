@@ -164,11 +164,11 @@ export function Toolbar({
       `}</style>
 
       {/* Primary actions (always visible) */}
-      <button className="toolbar-btn" title="Add note (N)" aria-label="Add note" onClick={onAddNote}>
+      <button className="toolbar-btn" title="Add note (N)" aria-label="Add note" data-tip="Add note" onClick={onAddNote}>
         <Plus size={16} weight="regular" />
       </button>
 
-      <button className="toolbar-btn" title="Add Fichário (binder)" aria-label="Add Fichário" onClick={onAddFichario}>
+      <button className="toolbar-btn" title="Add Fichário (binder)" aria-label="Add Fichário" data-tip="Add Fichário" onClick={onAddFichario}>
         <Rows size={16} weight="regular" />
       </button>
 
@@ -176,6 +176,7 @@ export function Toolbar({
         className="toolbar-btn toolbar-hide-mobile"
         title="Delete selected"
         aria-label="Delete selected"
+        data-tip="Delete selected"
         onClick={onDelete}
         disabled={selectedCount === 0}
       >
@@ -186,10 +187,10 @@ export function Toolbar({
 
       {/* Undo / Redo */}
       <div className="toolbar-group" style={{flexWrap: 'wrap'}}>
-        <button className="toolbar-btn toolbar-hide-mobile" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={onUndo} disabled={!canUndo}>
+        <button className="toolbar-btn toolbar-hide-mobile" title="Undo (Ctrl+Z)" aria-label="Undo" data-tip="Undo" onClick={onUndo} disabled={!canUndo}>
           <ArrowUUpLeft size={16} weight="regular" />
         </button>
-        <button className="toolbar-btn toolbar-hide-mobile" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={onRedo} disabled={!canRedo}>
+        <button className="toolbar-btn toolbar-hide-mobile" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-tip="Redo" onClick={onRedo} disabled={!canRedo}>
           <ArrowUUpRight size={16} weight="regular" />
         </button>
       </div>
@@ -201,6 +202,7 @@ export function Toolbar({
         className="toolbar-btn"
         title="Toggle masonry mode"
         aria-label="Toggle masonry mode"
+        data-tip="Toggle masonry mode"
         aria-pressed={!!masonryMode}
         onClick={onToggleMasonry}
         style={{
@@ -216,14 +218,14 @@ export function Toolbar({
 
       {/* Zoom controls */}
       <div className="toolbar-group" style={{flexWrap: 'wrap'}}>
-        <button className="toolbar-btn" title="Zoom out" aria-label="Zoom out" onClick={onZoomOut}>
+        <button className="toolbar-btn" title="Zoom out" aria-label="Zoom out" onClick={onZoomOut} data-tip="Zoom out">
           <Minus size={14} weight="regular" />
         </button>
         <span className="toolbar-zoom">{Math.round((zoom || 1) * 100)}%</span>
-        <button className="toolbar-btn" title="Zoom in" aria-label="Zoom in" onClick={onZoomIn}>
+        <button className="toolbar-btn" title="Zoom in" aria-label="Zoom in" onClick={onZoomIn} data-tip="Zoom in">
           <Plus size={14} weight="regular" />
         </button>
-        <button className="toolbar-btn toolbar-hide-mobile" title="Fit to view" aria-label="Fit to view" onClick={onFit}>
+        <button className="toolbar-btn toolbar-hide-mobile" title="Fit to view" aria-label="Fit to view" onClick={onFit} data-tip="Fit to view">
           <ArrowsOut size={14} weight="regular" />
         </button>
       </div>
@@ -231,10 +233,10 @@ export function Toolbar({
       <div className="toolbar-sep toolbar-hide-mobile" />
 
       {/* Export / Import — hidden on very small, accessible via menu */}
-      <button className="toolbar-btn toolbar-hide-mobile" title="Export" aria-label="Export" onClick={onExport}>
+      <button className="toolbar-btn toolbar-hide-mobile" title="Export" aria-label="Export" onClick={onExport} data-tip="Export">
         <Download size={16} weight="regular" />
       </button>
-      <button className="toolbar-btn toolbar-hide-mobile" title="Import" aria-label="Import" onClick={onImport}>
+      <button className="toolbar-btn toolbar-hide-mobile" title="Import" aria-label="Import" onClick={onImport} data-tip="Import">
         <Upload size={16} weight="regular" />
       </button>
 
@@ -266,7 +268,7 @@ export function Toolbar({
               touchAction: 'manipulation',
             }}
           />
-          <button type="button" className="toolbar-btn" title="Clear search" aria-label="Clear search" onClick={handleSearchClear}>
+          <button type="button" className="toolbar-btn" title="Clear search" aria-label="Clear search" data-tip="Clear search" onClick={handleSearchClear}>
             <X size={14} weight="regular" />
           </button>
         </form>
@@ -275,6 +277,7 @@ export function Toolbar({
           className="toolbar-btn"
           title="Search (Ctrl+K)"
           aria-label="Search"
+          data-tip="Search"
           onClick={() => setSearchOpen(true)}
         >
           <MagnifyingGlass size={16} weight="regular" />
