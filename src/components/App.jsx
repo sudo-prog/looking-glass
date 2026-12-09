@@ -145,9 +145,11 @@ export function App() {
   useEffect(() => {
     if (!canvasId) return undefined;
 
+    let paused = typeof document !== 'undefined' && document.hidden;
     const autosave = createAutosave({
       canvasId,
       getSnapshot: () => {
+        if (paused) return null;
         const state = useStore.getState();
         if (!state.items || state.items.length === 0) return null;
         return {
@@ -161,8 +163,19 @@ export function App() {
       prune: () => historyVersionStore.pruneVersions(canvasId, 30),
     });
 
+    const onVisibilityChange = () => {
+      paused = typeof document !== 'undefined' && document.hidden;
+      if (!paused) {
+        autosave.capture().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     autosave.start();
-    return () => autosave.dispose();
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      autosave.dispose();
+    };
   }, [canvasId]);
 
   // Keyboard shortcuts

@@ -33,14 +33,18 @@ export function useTouchGestures(ref, engineOptions) {
           engineOptions.applyPinch(payload.center, payload.scaleDelta);
           break;
         case 'doubletap': {
-          const center = payload.center || { x: el.clientWidth / 2, y: el.clientHeight / 2 };
+          const center = payload.center || { x: payload.x, y: payload.y };
           engineOptions.applyDoubleTapZoom(center);
           break;
         }
         default:
           break;
       }
-      setState({ isGesturing: true, gestureType: payload.type, hint: payload.hint });
+      setState((prev) => (
+        prev.isGesturing && prev.gestureType === payload.type && prev.hint === payload.hint
+          ? prev
+          : { isGesturing: true, gestureType: payload.type, hint: payload.hint }
+      ));
     };
     recognizer.on('pan', onGesture);
     recognizer.on('pinch', onGesture);

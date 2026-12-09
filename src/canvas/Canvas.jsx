@@ -9,14 +9,16 @@
  *  - wheel event registered as { passive: false } via useEffect so preventDefault works
  *  - unused draggedType variable removed
  *  - panning lastPointer updated outside rAF to avoid stale reads on fast swipes
+ *  - Touch-gesture stack wired via useTouchGestures (Branch A, NIGHTLY_SPEC_20261208.md)
  */
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { CanvasCard } from '../components/CanvasCard.jsx';
 import { DropModePicker } from '../components/DropModePicker.jsx';
 import { SelectionToolbar } from '../ui/SelectionToolbar.jsx';
 import { ITEM_TYPES } from '../data/schema.js';
 import { playSound } from '../utils/microSounds.js';
+import { useTouchGestures } from '../hooks/useTouchGestures.js';
 
 const DRAG_SELECT_THRESHOLD = 4; // px before a click on empty canvas becomes a box-select
 
@@ -74,6 +76,67 @@ export function Canvas({
   // Sync viewport from store (only when changed externally, not from local wheel/pan)
   const lastExternalViewport = useRef(null);
   const isInternalChange = useRef(false);
+
+  // Stable engine options for the touch-gesture hook — useMemo prevents
+  // re-registering pointer listeners on every render (useTouchGestures.js:62).
+  const engineOptions = useMemo(() => ({
+    applyPan: (dx, dy) => {
+      if (isBoxSelecting.current) return;
+      // A card drag owns the pointer: never pan the viewport at the same time.
+      if (dragItem.current) return;
+      const t = transformRef.current;
+      const newTransform = {
+        ...t,
+        x: t.x + dx,
+        y: t.y + dy,
+      };
+      setTransform(newTransform);
+      isInternalChange.current = true;
+      onViewportChange(newTransform);
+      lastExternalViewport.current = newTransform;
+    },
+    applyPinch: (center, scaleDelta) => {
+      const t = transformRef.current;
+      const newScale = Math.min(3, Math.max(0.1, t.scale * scaleDelta));
+      const rect = viewportRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const cx = center.x - rect.left;
+      const cy = center.y - rect.top;
+      const newTransform = {
+        x: cx - (cx - t.x) * (newScale / t.scale),
+        y: cy - (cy - t.y) * (newScale / t.scale),
+        scale: newScale,
+      };
+      setTransform(newTransform);
+      isInternalChange.current = true;
+      onViewportChange(newTransform);
+      lastExternalViewport.current = newTransform;
+    },
+    applyDoubleTapZoom: (center) => {
+      const t = transformRef.current;
+      const targetScale = t.scale === 1 ? 2 : 1;
+      const newScale = Math.min(3, Math.max(0.1, targetScale));
+      const rect = viewportRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const cx = center.x - rect.left;
+      const cy = center.y - rect.top;
+      const newTransform = {
+        x: cx - (cx - t.x) * (newScale / t.scale),
+        y: cy - (cy - t.y) * (newScale / t.scale),
+        scale: newScale,
+      };
+      setTransform(newTransform);
+      isInternalChange.current = true;
+      onViewportChange(newTransform);
+      lastExternalViewport.current = newTransform;
+    },
+  }), [onViewportChange]);
+
+  // Wire the touch-gesture hook into the viewport ref. The hook's
+  // useLayoutEffect depends on engineOptions; wrapping it in useMemo
+  // ensures the pointer listeners are not re-registered on every render.
+  useTouchGestures(viewportRef, engineOptions);
+
   useEffect(() => {
     // Skip if this viewport was just set by us (wheel/pan)
     if (lastExternalViewport.current === viewport) return;
@@ -130,7 +193,7 @@ export function Canvas({
   // ── Panning + drag-to-select ─────────────────────────────────────────
 
   const handlePointerDown = useCallback((e) => {
-    // Track pointer for pinch-to-zoom
+    // Track pointer for pinch gesture
     activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     // If two or more pointers are now down, lock into pinch-zoom mode
@@ -175,35 +238,14 @@ export function Canvas({
 
   const handlePointerMove = useCallback((e) => {
     // ── Pinch-to-zoom: two-finger gesture ──────────────────────────────────
+    // The recognizer (useTouchGestures hook) is the single source of truth
+    // for pan/pinch/doubletap — suppressing the inline handler branch
+    // to avoid double-speed panning/zooming. See the escape clause in
+    // NIGHTLY_SPEC_20261208.md §1.2 item 6.
     if (activePointers.current.size >= 2) {
-      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const pts = [...activePointers.current.values()];
-      if (pts.length >= 2) {
-        const newDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        const newMid  = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-        if (lastPinchDist.current > 0) {
-          const scaleFactor = newDist / lastPinchDist.current;
-          const t = transformRef.current;
-          const newScale = Math.min(3, Math.max(0.1, t.scale * scaleFactor));
-          const rect = viewportRef.current?.getBoundingClientRect();
-          if (rect) {
-            const cx = lastPinchMid.current.x - rect.left;
-            const cy = lastPinchMid.current.y - rect.top;
-            const newTransform = {
-              x: cx - (cx - t.x) * (newScale / t.scale),
-              y: cy - (cy - t.y) * (newScale / t.scale),
-              scale: newScale,
-            };
-            setTransform(newTransform);
-            isInternalChange.current = true;
-            onViewportChange(newTransform);
-            lastExternalViewport.current = newTransform;
-          }
-        }
-        lastPinchDist.current = newDist;
-        lastPinchMid.current  = newMid;
-      }
-      return; // suppress panning/drag while pinching
+      // Hook handles pinch-to-zoom via engineOptions.applyPinch.
+      // Inline handling would double-apply the transform.
+      return;
     }
 
     if (isBoxSelecting.current) {
@@ -231,18 +273,9 @@ export function Canvas({
     }
 
     if (isPanning.current && !isBoxSelecting.current) {
-      // Update lastPointer BEFORE rAF so fast movements don't lag
-      const dx = e.clientX - lastPointer.current.x;
-      const dy = e.clientY - lastPointer.current.y;
-      lastPointer.current = { x: e.clientX, y: e.clientY };
-
-      if (rafId.current) cancelAnimationFrame(rafId.current);
-      rafId.current = requestAnimationFrame(() => {
-        setTransform((prev) => {
-          const updated = { ...prev, x: prev.x + dx, y: prev.y + dy };
-          return updated;
-        });
-      });
+      // Hook handles panning via engineOptions.applyPan.
+      // Inline handling would double-speed the pan.
+      return;
     } else if (isPanning.current && isBoxSelecting.current) {
       // Still ambiguous (under threshold) — track pointer so a real pan
       // after the threshold doesn't jump.
