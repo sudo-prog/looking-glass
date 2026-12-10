@@ -1,5 +1,14 @@
 // src/lib/scenes/__tests__/sceneShare.test.js
-import { textToBase64Url, base64UrlToText, encodeScene, decodeScene, buildShareUrl, readSceneFromUrl } from '../sceneShare.js';
+import {
+  textToBase64Url,
+  base64UrlToText,
+  encodeScene,
+  decodeScene,
+  buildShareUrl,
+  readSceneFromUrl,
+  buildPreviewUrl,
+  resolveSiteBase,
+} from '../sceneShare.js';
 import { createScene, createElement, validateScene } from '../../sceneSchema.js';
 
 describe('textToBase64Url / base64UrlToText', () => {
@@ -71,5 +80,58 @@ describe('encodeScene / decodeScene', () => {
     const result = readSceneFromUrl(url);
     expect(result.ok).toBe(false);
     expect(result.error).toBeTruthy();
+  });
+});
+
+describe('buildPreviewUrl / resolveSiteBase', () => {
+  test('buildPreviewUrl strips trailing slash from the base', () => {
+    const scene = createScene({ name: 'Preview Base Test' });
+    const url = buildPreviewUrl(scene, 'https://lg.example.com/');
+    expect(url.startsWith('https://lg.example.com')).toBe(true);
+    expect(url.startsWith('https://lg.example.com/#scene=')).toBe(false);
+  });
+
+  test('buildPreviewUrl with absolute base contains the scene fragment', () => {
+    const scene = createScene({ name: 'Preview Fragment Test' });
+    const url = buildPreviewUrl(scene, 'https://lg.example.com/');
+    expect(url).toContain('#scene=lg1.');
+  });
+
+  test('buildPreviewUrl round-trips through decodeScene with the same scene id', () => {
+    const scene = createScene({ name: 'Preview Round Trip' });
+    const url = buildPreviewUrl(scene, 'https://lg.example.com/');
+    const code = url.slice(url.indexOf('#scene=') + '#scene='.length);
+    const result = decodeScene(code);
+    expect(result.ok).toBe(true);
+    expect(result.scene.id).toBe(scene.id);
+  });
+
+  test('resolveSiteBase returns the explicit base unchanged when given', () => {
+    expect(resolveSiteBase('https://lg.example.com/')).toBe('https://lg.example.com/');
+    expect(resolveSiteBase('https://preview.example.com/app')).toBe('https://preview.example.com/app');
+  });
+
+  test('resolveSiteBase returns empty string when there is no window and no explicit base', () => {
+    const originalWindow = globalThis.window;
+    try {
+      globalThis.window = undefined;
+      expect(resolveSiteBase()).toBe('');
+    } finally {
+      globalThis.window = originalWindow;
+    }
+    expect(globalThis.window).toBe(originalWindow);
+  });
+
+  test('buildPreviewUrl with an empty base returns a bare scene fragment', () => {
+    const scene = createScene({ name: 'Preview Empty Base' });
+    const originalWindow = globalThis.window;
+    let url;
+    try {
+      globalThis.window = undefined;
+      url = buildPreviewUrl(scene, '');
+    } finally {
+      globalThis.window = originalWindow;
+    }
+    expect(url.startsWith('#scene=')).toBe(true);
   });
 });

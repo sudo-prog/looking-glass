@@ -1,10 +1,11 @@
 // src/ui/SceneShareModal.jsx
 import React, { useState } from 'react';
 import { toast } from 'react-hot-toast';
-import { buildShareUrl } from '../lib/scenes/sceneShare.js';
+import { buildShareUrl, buildPreviewUrl } from '../lib/scenes/sceneShare.js';
 
 export default function SceneShareModal({ scene, onClose }) {
   const [url, setUrl] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
 
   const handleCopy = async () => {
     const fullUrl = buildShareUrl(scene, window.location.href.split('#')[0]);
@@ -12,6 +13,17 @@ export default function SceneShareModal({ scene, onClose }) {
     try {
       await navigator.clipboard.writeText(fullUrl);
       toast.success('Share link copied');
+    } catch (e) {
+      toast.error('Copy failed');
+    }
+  };
+
+  const handleCopyPreview = async () => {
+    const absoluteUrl = buildPreviewUrl(scene);
+    setPreviewUrl(absoluteUrl);
+    try {
+      await navigator.clipboard.writeText(absoluteUrl);
+      toast.success('Preview link copied');
     } catch (e) {
       toast.error('Copy failed');
     }
@@ -97,6 +109,53 @@ export default function SceneShareModal({ scene, onClose }) {
           />
         </div>
 
+        <div style={{ marginBottom: '16px' }}>
+          <label
+            htmlFor="preview-url"
+            style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '10px', color: 'var(--text-secondary)', marginBottom: '8px' }}
+          >
+            Preview link (absolute)
+          </label>
+          <input
+            id="preview-url"
+            type="text"
+            value={previewUrl}
+            readOnly
+            onFocus={(e) => e.target.select()}
+            style={{
+              width: '100%',
+              minHeight: '44px',
+              padding: '8px',
+              borderRadius: 'var(--radius-md, 8px)',
+              border: '1px solid var(--color-border)',
+              backgroundColor: 'var(--color-bg-raised)',
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-ui)',
+              fontSize: '11px',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+        </div>
+
+        <button
+          onClick={handleCopyPreview}
+          style={{
+            width: '100%',
+            minHeight: '44px',
+            padding: '0 16px',
+            marginTop: '12px',
+            borderRadius: 'var(--radius-md, 8px)',
+            border: '1px solid var(--color-border)',
+            backgroundColor: 'var(--color-bg-raised)',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            fontFamily: 'var(--font-ui)',
+            fontSize: '10px',
+          }}
+        >
+          Copy preview link
+        </button>
         <button
           onClick={handleCopy}
           style={{

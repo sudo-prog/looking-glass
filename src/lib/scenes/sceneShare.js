@@ -42,6 +42,26 @@ export function buildShareUrl(scene, base) {
   return url.toString();
 }
 
+export function resolveSiteBase(explicitBase) {
+  if (explicitBase) return String(explicitBase);
+  const envBase = typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_SITE_URL
+    : '';
+  if (envBase) return String(envBase);
+  if (typeof window !== 'undefined' && window.location) {
+    return window.location.origin + window.location.pathname;
+  }
+  return '';
+}
+
+export function buildPreviewUrl(scene, base) {
+  const code = encodeScene(scene);
+  const root = resolveSiteBase(base);
+  const trimmed = root.replace(/\/+$/, '');
+  if (!trimmed) return '#scene=' + code;
+  return trimmed + '#scene=' + code;
+}
+
 export function readSceneFromUrl(url) {
   try {
     const urlObj = new URL(url);
