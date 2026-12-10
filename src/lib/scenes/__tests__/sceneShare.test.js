@@ -106,6 +106,21 @@ describe('buildPreviewUrl / resolveSiteBase', () => {
     expect(result.scene.id).toBe(scene.id);
   });
 
+  test('buildPreviewUrl round-trips through readSceneFromUrl (App seam) with unicode scene', () => {
+    const scene = createScene({
+      name: 'Calm 🌊 Scene',
+      elements: [
+        createElement('text', { props: { content: 'Héllo 世界 👋' } }),
+      ],
+    });
+    const url = buildPreviewUrl(scene, 'https://lg.example.com/');
+    const result = readSceneFromUrl(url);
+    expect(result.ok).toBe(true);
+    expect(result.scene.id).toBe(scene.id);
+    expect(result.scene.name).toBe('Calm 🌊 Scene');
+    expect(result.scene.elements[0].props.content).toBe('Héllo 世界 👋');
+  });
+
   test('resolveSiteBase returns the explicit base unchanged when given', () => {
     expect(resolveSiteBase('https://lg.example.com/')).toBe('https://lg.example.com/');
     expect(resolveSiteBase('https://preview.example.com/app')).toBe('https://preview.example.com/app');

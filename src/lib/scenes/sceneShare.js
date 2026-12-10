@@ -42,12 +42,21 @@ export function buildShareUrl(scene, base) {
   return url.toString();
 }
 
+function isHttpUrl(value) {
+  try {
+    const parsed = new URL(String(value));
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch (e) {
+    return false;
+  }
+}
+
 export function resolveSiteBase(explicitBase) {
-  if (explicitBase) return String(explicitBase);
+  if (explicitBase && isHttpUrl(explicitBase)) return String(explicitBase);
   const envBase = typeof import.meta !== 'undefined' && import.meta.env
     ? import.meta.env.VITE_SITE_URL
     : '';
-  if (envBase) return String(envBase);
+  if (envBase && isHttpUrl(envBase)) return String(envBase);
   if (typeof window !== 'undefined' && window.location) {
     return window.location.origin + window.location.pathname;
   }

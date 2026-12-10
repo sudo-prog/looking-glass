@@ -1,11 +1,17 @@
 // src/ui/SceneShareModal.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { buildShareUrl, buildPreviewUrl } from '../lib/scenes/sceneShare.js';
 
 export default function SceneShareModal({ scene, onClose }) {
   const [url, setUrl] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
+
+  useEffect(() => {
+    if (scene) {
+      setPreviewUrl(buildPreviewUrl(scene));
+    }
+  }, [scene]);
 
   const handleCopy = async () => {
     const fullUrl = buildShareUrl(scene, window.location.href.split('#')[0]);
@@ -112,7 +118,13 @@ export default function SceneShareModal({ scene, onClose }) {
         <div style={{ marginBottom: '16px' }}>
           <label
             htmlFor="preview-url"
-            style={{ display: 'block', fontFamily: 'var(--font-ui)', fontSize: '10px', color: 'var(--text-secondary)', marginBottom: '8px' }}
+            style={{
+              display: 'block',
+              fontFamily: 'var(--font-ui)',
+              fontSize: '10px',
+              color: 'var(--text-secondary)',
+              marginBottom: '8px',
+            }}
           >
             Preview link (absolute)
           </label>
