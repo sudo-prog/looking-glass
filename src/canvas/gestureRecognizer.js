@@ -47,8 +47,9 @@ export class GestureRecognizer {
   _emit(event, payload) {
     // Tag the payload with the event name. Subscribers register a single
     // shared handler for pan/pinch/doubletap and dispatch on payload.type,
-    // so without this tag every gesture is silently dropped.
-    const enriched = { type: event, ...payload };
+    // so without this tag every gesture is silently dropped. The event
+    // name always wins over any `type` key in the payload.
+    const enriched = { ...payload, type: event };
     (this.listeners.get(event) || []).forEach((fn) => {
       try {
         fn(enriched);

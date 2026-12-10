@@ -450,6 +450,11 @@ export function Canvas({
   // and restore the idle visual state. The next render snaps any card that
   // was being dragged back to its stored position.
   const handlePointerCancel = useCallback((e) => {
+    if (rafId.current) {
+      cancelAnimationFrame(rafId.current);
+      rafId.current = null;
+    }
+
     activePointers.current.delete(e.pointerId);
 
     document.querySelectorAll('.drop-target-stack, .drop-target-folder, .drop-target-fichario').forEach((el) => {
