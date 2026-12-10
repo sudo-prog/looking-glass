@@ -8,8 +8,9 @@
   max-width: 560px;
   max-height: 70vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-bottom: env(safe-area-inset-bottom);
-  z-index: calc(var(--z-toolbar) + 3);
+  z-index: calc(var(--z-toolbar, 100) + 3);
   background: var(--color-bg-overlay);
   color: var(--text-primary);
   font-family: var(--font-ui);
@@ -19,8 +20,8 @@
 
 .sidekick-header {
   border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.10));
-  margin: -16px -16px 12px;
-  padding: 0 16px;
+  margin: 0 0 12px;
+  padding: 16px 16px 12px;
 }
 
 .sidekick-header h3 {
@@ -29,7 +30,7 @@
   font-weight: 600;
 }
 
-.close-button {
+.sidekick-panel .close-button {
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -46,12 +47,17 @@
   flex-shrink: 0;
 }
 
-.close-button:hover {
+.sidekick-panel .close-button:hover {
   background: var(--color-border);
 }
 
+.sidekick-panel .close-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .sidekick-content {
-  padding: 16px;
+  padding: 0 16px 16px;
 }
 
 .sidekick-stats {
@@ -63,7 +69,8 @@
 
 .sidekick-stats > div {
   text-align: center;
-  width: 45%;
+  flex: 1 1 30%;
+  min-width: 88px;
 }
 
 .sidekick-stats span {
@@ -87,7 +94,7 @@
   margin-bottom: 16px;
 }
 
-.action-button {
+.sidekick-panel .action-button {
   background: var(--color-bg-raised);
   color: var(--text-primary);
   border: 1px solid var(--color-border);
@@ -103,11 +110,11 @@
   flex-shrink: 0;
 }
 
-.action-button:hover {
+.sidekick-panel .action-button:hover {
   opacity: 0.9;
 }
 
-.action-button:focus-visible {
+.sidekick-panel .action-button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
