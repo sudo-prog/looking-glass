@@ -3,6 +3,7 @@ import React, { useCallback } from 'react';
 import { toast } from 'react-hot-toast';
 import {
   toReactFramerMotion,
+  toTailwindFramerMotion,
   toCursorPrompt,
   toLottie,
   toGsapBundle,
@@ -17,6 +18,11 @@ const EXPORT_FORMATS = [
     id: 'react-framer-motion',
     label: 'React + Framer Motion',
     build: (scene) => toReactFramerMotion(scene),
+  },
+  {
+    id: 'react-tailwind-framer-motion',
+    label: 'React + Tailwind + Framer Motion',
+    build: (scene) => toTailwindFramerMotion(scene),
   },
   {
     id: 'cursor-prompt',

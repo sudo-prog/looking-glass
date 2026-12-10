@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   toReactFramerMotion,
+  toTailwindFramerMotion,
   toCursorPrompt,
   summariseScene,
   toSvgMarkup,
@@ -539,5 +540,57 @@ describe('sceneExport', () => {
   it('toReactFramerMotion output still contains no el.props (regression guard)', () => {
     const out = toReactFramerMotion(sampleScene);
     expect(out).not.toContain('el.props');
+  });
+
+  describe('toTailwindFramerMotion', () => {
+    it('contains framer-motion import', () => {
+      const out = toTailwindFramerMotion(sampleScene);
+      expect(out).toContain("import { motion } from 'framer-motion';");
+    });
+
+    it('contains the Tailwind wrapper class', () => {
+      const out = toTailwindFramerMotion(sampleScene);
+      expect(out).toContain('relative w-full aspect-[4/3]');
+    });
+
+    it('does not contain el.props (regression guard)', () => {
+      const out = toTailwindFramerMotion(sampleScene);
+      expect(out).not.toContain('el.props');
+    });
+
+    it('sanitises a leading digit into a Scene-prefixed identifier (2x4 Grid)', () => {
+      const out = toTailwindFramerMotion({ id: 's', name: '2x4 Grid', elements: [] });
+      expect(out).toContain('function Scene2x4Grid()');
+      expect(out).toContain('export default Scene2x4Grid;');
+      expect(/function\s+[0-9]/.test(out)).toBe(false);
+    });
+
+    it('skips elements whose kind is not exportable (polygon)', () => {
+      const out = toTailwindFramerMotion({
+        id: 's',
+        name: 'Weird',
+        elements: [
+          { id: 'ok', kind: 'circle', props: { cx: 1, cy: 2, r: 3, fill: '#fff' } },
+          { id: 'bad', kind: 'polygon', props: { points: '0,0 10,10' } },
+        ],
+      });
+      expect(out).toContain('motion.circle');
+      expect(out).not.toContain('motion.polygon');
+      expect(out).not.toContain('polygon');
+    });
+
+    it('text element content appears as a quoted JSON string', () => {
+      const out = toTailwindFramerMotion(textScene);
+      expect(out).toContain('motion.text');
+      expect(out).toContain(JSON.stringify('Hello <world> & "friends"'));
+      const contentLine = out
+        .split('\n')
+        .map((l) => l.trim())
+        .find((l) => l.includes('Hello'));
+      expect(contentLine).toBeTruthy();
+      expect(contentLine.startsWith('{') && contentLine.endsWith('}')).toBe(true);
+      const inner = contentLine.slice(1, -1);
+      expect(JSON.parse(inner)).toBe('Hello <world> & "friends"');
+    });
   });
 });

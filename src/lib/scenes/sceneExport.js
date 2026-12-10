@@ -176,6 +176,50 @@ export function toReactFramerMotion(scene) {
   return code;
 }
 
+export function toTailwindFramerMotion(scene) {
+  const name = sanitizeComponentName(scene ? scene.name : null);
+  const componentName = name.charAt(0).toUpperCase() + name.slice(1);
+  const elements = (scene && scene.elements) || [];
+
+  const nodeLines = elements
+    .filter((el) => EXPORTABLE_KINDS.indexOf(el.kind) !== -1)
+    .map((el) => {
+      const parts = motionProps(el);
+      const attrs = parts.length ? ' ' + parts.join(' ') : '';
+      if (el.kind === 'text') {
+        const content = (el.props && el.props.content) || '';
+        return [
+          '        <motion.text {...common}' + attrs + '>',
+          '          {' + JSON.stringify(String(content)) + '}',
+          '        </motion.text>',
+        ].join('\n');
+      }
+      return '        <motion.' + el.kind + ' {...common}' + attrs + ' />';
+    })
+    .join('\n');
+
+  const code = [
+    "import { motion } from 'framer-motion';",
+    '',
+    "const common = { initial: 'initial', animate: 'animate' };",
+    '',
+    'function ' + componentName + '() {',
+    '  return (',
+    '    <div className="relative w-full aspect-[4/3]">',
+    '      <svg viewBox="0 0 320 240" className="absolute inset-0 h-full w-full">',
+    nodeLines,
+    '      </svg>',
+    '    </div>',
+    '  );',
+    '}',
+    '',
+    'export default ' + componentName + ';',
+    '',
+  ].join('\n');
+
+  return code;
+}
+
 export function toCursorPrompt(scene, { conventions } = {}) {
   const preamble = 'You are editing LOOKING GLASS.\n';
   const projectConventions = [
