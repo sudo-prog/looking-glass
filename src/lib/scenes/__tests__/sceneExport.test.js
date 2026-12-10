@@ -592,5 +592,18 @@ describe('sceneExport', () => {
       const inner = contentLine.slice(1, -1);
       expect(JSON.parse(inner)).toBe('Hello <world> & "friends"');
     });
+
+    it('rect element emits LITERAL x/y/width/height attributes (no free el reference)', () => {
+      const out = toTailwindFramerMotion(sampleScene);
+      expect(out).toContain('x={10}');
+      expect(out).toContain('y={20}');
+      expect(out).toContain('width={100}');
+      expect(out).toContain('height={80}');
+    });
+
+    it('emits the common declaration so the module is self-contained', () => {
+      const out = toTailwindFramerMotion(sampleScene);
+      expect(out).toContain("const common = { initial: 'initial', animate: 'animate' };");
+    });
   });
 });
