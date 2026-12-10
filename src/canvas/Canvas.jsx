@@ -81,9 +81,16 @@ export function Canvas({
   // re-registering pointer listeners on every render (useTouchGestures.js:62).
   const engineOptions = useMemo(() => ({
     applyPan: (dx, dy) => {
-      if (isBoxSelecting.current) return;
       // A card drag owns the pointer: never pan the viewport at the same time.
       if (dragItem.current) return;
+      // Pan wins over box-select once the gesture is recognised as a pan:
+      // the recognizer only emits 'pan' after the movement passes the slop
+      // threshold, so a plain click still clears the selection and a
+      // deliberate drag pans instead of drawing a selection rectangle.
+      if (isBoxSelecting.current) {
+        isBoxSelecting.current = false;
+        setSelectBox(null);
+      }
       const t = transformRef.current;
       const newTransform = {
         ...t,
@@ -242,6 +249,10 @@ export function Canvas({
       return;
     }
 
+    // Box-select is drawn only while the gesture is still ambiguous (under
+    // the slop threshold). Once the recognizer classifies the gesture as a
+    // pan it clears isBoxSelecting, and the hook's applyPan moves the
+    // viewport. The two paths therefore never run at the same time.
     if (isBoxSelecting.current) {
       const rect = viewportRef.current.getBoundingClientRect();
       const curX = e.clientX - rect.left;
@@ -251,11 +262,6 @@ export function Canvas({
         if (!prev) return prev;
         const dx = curX - prev.startX;
         const dy = curY - prev.startY;
-        // Once the drag exceeds the threshold, treat this as box-select
-        // rather than a canvas pan.
-        if (Math.abs(dx) > DRAG_SELECT_THRESHOLD || Math.abs(dy) > DRAG_SELECT_THRESHOLD) {
-          isPanning.current = false;
-        }
         return {
           ...prev,
           x: Math.min(prev.startX, curX),
@@ -266,14 +272,10 @@ export function Canvas({
       });
     }
 
-    if (isPanning.current && !isBoxSelecting.current) {
+    if (isPanning.current) {
       // Hook handles panning via engineOptions.applyPan.
       // Inline handling would double-speed the pan.
       return;
-    } else if (isPanning.current && isBoxSelecting.current) {
-      // Still ambiguous (under threshold) — track pointer so a real pan
-      // after the threshold doesn't jump.
-      lastPointer.current = { x: e.clientX, y: e.clientY };
     }
 
     if (dragItem.current) {
@@ -310,7 +312,9 @@ export function Canvas({
   }, []);
 
   const finishBoxSelect = useCallback(() => {
+    // A gesture that turned into a pan has no selection rectangle to commit.
     if (!selectBox || !worldRef.current) return;
+    if (!isBoxSelecting.current) return;
     const { x, y, w, h } = selectBox;
 
     // Only commit a selection if the box actually has area — otherwise
@@ -512,6 +516,7 @@ export function Canvas({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       /* onWheel is intentionally omitted — handled via non-passive useEffect above */
     >
       <div

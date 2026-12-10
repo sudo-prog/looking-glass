@@ -91,13 +91,17 @@ export class GestureRecognizer {
 
         const dx = x - p.x;
         const dy = y - p.y;
-        const moved = Math.hypot(x - p.x, y - p.y);
         const prevX = p.x;
         const prevY = p.y;
         p.x = x;
         p.y = y;
 
-        if (moved > this.config.slop) p.moved = true;
+        // Distance travelled since the pointer went down, NOT since the last
+        // event. A slow drag delivers many sub-slop events; measuring per
+        // event means a slow drag never crosses the threshold and all of
+        // its accumulated movement is discarded.
+        const totalMoved = Math.hypot(x - (p.startX ?? (p.startX = prevX)), y - (p.startY ?? (p.startY = prevY)));
+        if (totalMoved > this.config.slop) p.moved = true;
 
         // Long-press is suppressed as soon as the finger travels past slop.
         if (p.moved) this.longPressFired = true;
@@ -120,7 +124,7 @@ export class GestureRecognizer {
           return;
         }
 
-        if (moved > this.config.slop) {
+        if (totalMoved > this.config.slop) {
           if (!p.dragStarted) {
             p.dragStarted = true;
             this._emit('dragstart', { pointerId: id, x, y });

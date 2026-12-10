@@ -56,8 +56,10 @@ describe('touch-gesture stack wiring', () => {
       expect(canvasSrc).toContain('isInternalChange.current = true');
     });
 
-    it('bails out of applyPan during a box select', () => {
-      expect(canvasSrc).toContain('if (isBoxSelecting.current) return;');
+    it('lets pan win over box-select in applyPan (clears the selection box)', () => {
+      expect(canvasSrc).toContain('isBoxSelecting.current = false;');
+      expect(canvasSrc).toContain('if (!isBoxSelecting.current) return;');
+      expect(canvasSrc).not.toContain('if (isBoxSelecting.current) return;');
     });
 
     it('declares lastExternalViewport/isInternalChange above engineOptions', () => {
