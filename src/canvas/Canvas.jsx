@@ -444,6 +444,33 @@ export function Canvas({
     hasMoved.current = false;
   }, [selectBox, finishBoxSelect, onViewportChange, onItemMove, onAddToStack, onAddToFolder, onAddToFichario, onClearSelection]);
 
+  // A cancelled pointer (OS gesture takeover, scroll interrupt, etc.) must
+  // NOT commit anything: no onItemMove, no drop picker, no box-select
+  // finalisation, no selection clear. Just abandon the in-flight gesture
+  // and restore the idle visual state. The next render snaps any card that
+  // was being dragged back to its stored position.
+  const handlePointerCancel = useCallback((e) => {
+    activePointers.current.delete(e.pointerId);
+
+    document.querySelectorAll('.drop-target-stack, .drop-target-folder, .drop-target-fichario').forEach((el) => {
+      el.classList.remove('drop-target-stack', 'drop-target-folder', 'drop-target-fichario');
+    });
+
+    if (dragItem.current) {
+      dragItem.current.style.zIndex = dragItem.current.dataset.zIndex || 0;
+      dragItem.current.style.cursor = 'grab';
+      dragItem.current.style.transition = '';
+      dragItem.current.style.pointerEvents = '';
+    }
+
+    isPanning.current = false;
+    isBoxSelecting.current = false;
+    dragItem.current = null;
+    hasMoved.current = false;
+    setSelectBox(null);
+    if (viewportRef.current) viewportRef.current.style.cursor = 'grab';
+  }, []);
+
   // ── Card drag start ────────────────────────────────────────────────────
 
   const handleCardDragStart = useCallback((e, itemId) => {
@@ -516,7 +543,7 @@ export function Canvas({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
       /* onWheel is intentionally omitted — handled via non-passive useEffect above */
     >
       <div

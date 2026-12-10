@@ -45,9 +45,13 @@ export class GestureRecognizer {
   }
 
   _emit(event, payload) {
+    // Tag the payload with the event name. Subscribers register a single
+    // shared handler for pan/pinch/doubletap and dispatch on payload.type,
+    // so without this tag every gesture is silently dropped.
+    const enriched = { type: event, ...payload };
     (this.listeners.get(event) || []).forEach((fn) => {
       try {
-        fn(payload);
+        fn(enriched);
       } catch {
         /* a misbehaving subscriber must not break gesture dispatch */
       }
@@ -76,7 +80,13 @@ export class GestureRecognizer {
 
     switch (e.type) {
       case 'pointerdown': {
-        this.pointers.set(id, { x, y, downTime: now, moved: false });
+        this.pointers.set(id, {
+          x,
+          y,
+          downTime: now,
+          moved: false,
+          pointerType: e.pointerType || 'mouse',
+        });
         this.longPressFired = false;
         // Two fingers down -> pinch begins.
         if (this.pointers.size === 2) {
@@ -129,14 +139,19 @@ export class GestureRecognizer {
             p.dragStarted = true;
             this._emit('dragstart', { pointerId: id, x, y });
           }
-          this._emit('pan', {
-            pointerId: id,
-            dx,
-            dy,
-            totalDx: x - (p.startX ?? (p.startX = prevX)),
-            totalDy: y - (p.startY ?? (p.startY = prevY)),
-            center: { x, y },
-          });
+          // Pan is a TOUCH gesture. On a mouse the empty-canvas drag is the
+          // box-select, so panning there would destroy drag-to-select.
+          const isTouchPointer = p.pointerType === 'touch' || p.pointerType === 'pen';
+          if (isTouchPointer) {
+            this._emit('pan', {
+              pointerId: id,
+              dx,
+              dy,
+              totalDx: x - (p.startX ?? (p.startX = prevX)),
+              totalDy: y - (p.startY ?? (p.startY = prevY)),
+              center: { x, y },
+            });
+          }
         }
 
         // A pending long-press fires on the next event if still held.
