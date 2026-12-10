@@ -11,7 +11,7 @@
  *  - panning lastPointer updated outside rAF to avoid stale reads on fast swipes
  *  - Touch-gesture stack wired via useTouchGestures (Branch A, NIGHTLY_SPEC_20261208.md)
  */
-import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CanvasCard } from '../components/CanvasCard.jsx';
 import { DropModePicker } from '../components/DropModePicker.jsx';
@@ -57,10 +57,10 @@ export function Canvas({
   const hasMoved     = useRef(false);
   const transformRef = useRef(transform); // always-current transform for rAF closures
 
-  // Pinch-to-zoom: tracked two-pointer distances
-  const activePointers = useRef(new Map()); // pointerId → {x, y}
-  const lastPinchDist  = useRef(0);
-  const lastPinchMid   = useRef({ x: 0, y: 0 });
+  // Multi-pointer guard. The gesture recognizer (useTouchGestures) owns the
+  // actual pinch maths; this map only tracks the pointer COUNT so the inline
+  // pointer handler can bail out early while a pinch is in progress.
+  const activePointers = useRef(new Map()); // pointerId -> {x, y}
 
   // Drop-mode picker state
   const [picker, setPicker] = useState(null); // { x, y, draggedId, targetId }
@@ -198,12 +198,6 @@ export function Canvas({
 
     // If two or more pointers are now down, lock into pinch-zoom mode
     if (activePointers.current.size >= 2) {
-      const pts = [...activePointers.current.values()];
-      lastPinchDist.current = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      lastPinchMid.current = {
-        x: (pts[0].x + pts[1].x) / 2,
-        y: (pts[0].y + pts[1].y) / 2,
-      };
       isPanning.current = false;
       isBoxSelecting.current = false;
       setSelectBox(null);
@@ -354,11 +348,8 @@ export function Canvas({
   }, [selectBox, selectedIds, onSetSelection, onClearSelection]);
 
   const handlePointerUp = useCallback((e) => {
-    // Clean up pinch-zoom pointer tracking
+    // Clean up the multi-pointer guard
     activePointers.current.delete(e.pointerId);
-    if (activePointers.current.size < 2) {
-      lastPinchDist.current = 0;
-    }
 
     // Clear all drop highlights
     document.querySelectorAll('.drop-target-stack, .drop-target-folder, .drop-target-fichario').forEach((el) => {

@@ -169,11 +169,15 @@ export function App() {
         autosave.capture().catch(() => {});
       }
     };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
 
     autosave.start();
     return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
       autosave.dispose();
     };
   }, [canvasId]);

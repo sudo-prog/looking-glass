@@ -37,11 +37,9 @@ export function useTouchGestures(ref, engineOptions) {
           engineOptions.applyDoubleTapZoom(center);
           break;
         }
-        default:
-          break;
       }
       setState((prev) => (
-        prev.isGesturing && prev.gestureType === payload.type && prev.hint === payload.hint
+        prev.isGesturing && prev.gestureType === payload.type
           ? prev
           : { isGesturing: true, gestureType: payload.type, hint: payload.hint }
       ));
