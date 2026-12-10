@@ -164,11 +164,23 @@ export function Toolbar({
       `}</style>
 
       {/* Primary actions (always visible) */}
-      <button className="toolbar-btn" title="Add note (N)" aria-label="Add note" data-tip="Add note" onClick={onAddNote}>
+      <button
+        className="toolbar-btn"
+        title="Add note (N)"
+        aria-label="Add note"
+        data-tip="Add note"
+        onClick={onAddNote}
+      >
         <Plus size={16} weight="regular" />
       </button>
 
-      <button className="toolbar-btn" title="Add Fichário (binder)" aria-label="Add Fichário" data-tip="Add Fichário" onClick={onAddFichario}>
+      <button
+        className="toolbar-btn"
+        title="Add Fichário (binder)"
+        aria-label="Add Fichário"
+        data-tip="Add Fichário"
+        onClick={onAddFichario}
+      >
         <Rows size={16} weight="regular" />
       </button>
 
@@ -233,10 +245,22 @@ export function Toolbar({
       <div className="toolbar-sep toolbar-hide-mobile" />
 
       {/* Export / Import — hidden on very small, accessible via menu */}
-      <button className="toolbar-btn toolbar-hide-mobile" title="Export" aria-label="Export" onClick={onExport} data-tip="Export">
+      <button
+        className="toolbar-btn toolbar-hide-mobile"
+        title="Export"
+        aria-label="Export"
+        onClick={onExport}
+        data-tip="Export"
+      >
         <Download size={16} weight="regular" />
       </button>
-      <button className="toolbar-btn toolbar-hide-mobile" title="Import" aria-label="Import" onClick={onImport} data-tip="Import">
+      <button
+        className="toolbar-btn toolbar-hide-mobile"
+        title="Import"
+        aria-label="Import"
+        onClick={onImport}
+        data-tip="Import"
+      >
         <Upload size={16} weight="regular" />
       </button>
 

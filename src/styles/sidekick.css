@@ -158,7 +158,6 @@
 /* Tooltip support */
 .toolbar-btn[data-tip] {
   position: relative;
-  cursor: help;
 }
 .toolbar-btn[data-tip]::after {
   content: attr(data-tip);
@@ -179,11 +178,11 @@
 }
 /* Edge buttons: anchor tooltip to the inside edge so centred text
    cannot spill past the viewport on the first/last button. */
-[role='toolbar'] > .toolbar-btn:first-child[data-tip]::after {
+[role='toolbar'] > .toolbar-btn:first-of-type[data-tip]::after {
   left: 0;
   transform: none;
 }
-[role='toolbar'] > .toolbar-btn:last-child[data-tip]::after {
+[role='toolbar'] > .toolbar-btn:last-of-type[data-tip]::after {
   left: auto;
   right: 0;
   transform: none;
