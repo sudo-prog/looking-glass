@@ -136,7 +136,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: calc(var(--z-toolbar) + 3);
+  z-index: calc(var(--z-toolbar, 100) + 3);
   background: var(--color-bg-raised);
   color: var(--text-primary);
   border: 1px solid var(--color-border);
@@ -175,7 +175,18 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s ease;
-  z-index: 1001;
+  z-index: calc(var(--z-toolbar, 100) + 4);
+}
+/* Edge buttons: anchor tooltip to the inside edge so centred text
+   cannot spill past the viewport on the first/last button. */
+[role='toolbar'] > .toolbar-btn:first-child[data-tip]::after {
+  left: 0;
+  transform: none;
+}
+[role='toolbar'] > .toolbar-btn:last-child[data-tip]::after {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 /* Visible tooltip on hover (pointer devices only) */
 @media (hover: hover) and (pointer: fine) {

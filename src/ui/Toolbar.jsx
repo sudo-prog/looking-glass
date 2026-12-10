@@ -76,8 +76,8 @@ export function Toolbar({
         WebkitBackdropFilter: 'blur(20px) saturate(120%)',
         border: '1px solid rgba(255,255,255,0.08)',
         boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-        overflowX: 'auto',
-        WebkitOverflowScrolling: 'touch',
+        overflowX: 'visible',
+        overflowY: 'visible',
       }}
     >
       <style>{`
