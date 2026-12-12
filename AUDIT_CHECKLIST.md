@@ -69,3 +69,37 @@ Several items above were marked NOT DONE but are IMPLEMENTED on the current line
 STILL OPEN (unchanged): 2. GitHub auto-backup OAuth; 3. touch/gesture parity sweep;
 8. design-token live preview; 9. cloud sync Supabase pull path; 10. Yjs collab (needs dep);
 14. monetisation. Owner decisions unchanged: accent contrast, deploy-workflow.
+
+## 2026-12-11 STATUS UPDATE (overnight cron - 4 branches built, reviewed, green)
+
+- Item 3 touch/gesture parity sweep is now genuinely WIRED and REVIEWED on
+  `nightly/20261208-touchgesture` (39 files / 523 tests, build EXIT 0) — not
+  just present on disk. Three commits took it from dead code to working: the
+  review gate caught the dead dispatch (`GestureRecognizer._emit` did not tag
+  the payload with the event name, so the hook's `switch (payload.type)` never
+  matched), the per-event slop bug (threshold measured per event, so slow
+  drags never emitted `pan`), and the unreachable-pan bug (box-select claimed
+  empty-canvas drags first). Pan now wins once recognised and is gated to
+  touch/pen pointers, so desktop mouse drag-to-select still works.
+- A Mobile Sidekick surface now exists on `nightly/20261208-sidekick`
+  (38 files / 510 tests, build EXIT 0): FAB + bottom-sheet companion panel
+  (`src/ui/SidekickPanel.jsx`) covering item 8-style polish (toolbar tooltips,
+  companion panel instead of an empty state), wiring real store actions
+  (Add note / Add audio memo / Export).
+- Two new scene capabilities shipped as reviewable branches: the
+  React + Tailwind + Framer Motion export format
+  (`nightly/20261211-export-tailwind`, 37 files / 508 tests) and
+  custom-domain-ready absolute preview links with `VITE_SITE_URL`
+  (`nightly/20261211-preview-links`, 37 files / 509 tests; Phase 5 deployment
+  polish).
+- STILL OPEN and unchanged: GitHub auto-backup OAuth (item 2), design-token
+  live preview (item 8 — verify separately), cloud sync Supabase pull path
+  (item 9), Yjs collab (item 10, needs dep), browser extension (item 12,
+  scaffolding only), plugin system (item 13, host/registry only), monetisation
+  (item 14, not live). Owner decisions unchanged: accent contrast,
+  deploy-workflow.
+- Tauri / Capacitor builds remain toolchain-gated (Rust, `@capacitor`
+  packages); Phase 6 launch readiness (SEO, marketing, pricing, community,
+  error/loading/empty states) is untouched; advanced SVG tools (path editor,
+  boolean ops, gradient mesh) and canvas grouping/alignment are not
+  implemented.

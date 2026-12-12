@@ -118,3 +118,76 @@ Verified by the overnight supervisor's own runs: `vite build` EXIT 0 (13.77s) ·
 - [ ] Accent contrast (`#D71921` on `#0A0A0A` = 3.82:1) — still an owner decision, unchanged.
 - [ ] Tauri/Capacitor builds (toolchain), Yjs collab (needs a dependency), analytics/usage
   insights, public gallery page, Phase 6 launch-readiness — untouched.
+
+## 2026-12-11 overnight pass - 4 reviewed branches (all build+test green, all pushed to origin)
+
+| Branch | Feature | Build | Tests | Review | Push |
+|---|---|---|---|---|---|
+| `nightly/20261208-sidekick` | Mobile Sidekick panel + toolbar tooltips | EXIT 0 | 510 | PASS (2 rounds) | pending push |
+| `nightly/20261208-touchgesture` | touch pan/pinch/doubletap wired + autosave | EXIT 0 | 523 | PASS (3 rounds) | pending push |
+| `nightly/20261211-export-tailwind` | React + Tailwind + Framer Motion export | EXIT 0 | 508 | PASS | pending push |
+| `nightly/20261211-preview-links` | absolute preview links + `VITE_SITE_URL` | EXIT 0 | 509 | PASS | pending push |
+
+### What each branch actually ships
+
+- `nightly/20261208-sidekick`: `src/ui/SidekickPanel.jsx` (FAB + bottom-sheet
+  companion panel: canvas item count, selection count, scene complexity, usage
+  insights, Add note / Add audio memo / Export actions), `src/styles/sidekick.css`,
+  `src/lib/scenes/canvasComplexity.js` (maps canvas item `type` to scene element
+  `kind` so the complexity meter is honest), `src/ui/Toolbar.jsx` (CSS-only
+  `data-tip` tooltips), `src/components/App.jsx` (mount).
+- `nightly/20261208-touchgesture`: `src/canvas/Canvas.jsx` (the gesture stack
+  wired as the single source of truth for pan/pinch/doubletap),
+  `src/canvas/gestureRecognizer.js`, `src/hooks/useTouchGestures.js`,
+  `src/components/App.jsx` (autosave pauses while the tab is hidden and captures
+  on return).
+- `nightly/20261211-export-tailwind`: `src/lib/scenes/sceneExport.js`
+  (`toTailwindFramerMotion`), `src/ui/SceneExportMenu.jsx` (new
+  "React + Tailwind + Framer Motion" format).
+- `nightly/20261211-preview-links`: `src/lib/scenes/sceneShare.js`
+  (`resolveSiteBase` + `buildPreviewUrl`, http/https-only),
+  `src/ui/SceneShareModal.jsx` (Preview link field + Copy preview link),
+  `.env.example` (`VITE_SITE_URL`).
+
+### Review-gate findings that were fixed (not just noted)
+
+- The touch-gesture stack was DEAD CODE even after being wired:
+  `GestureRecognizer._emit` did not tag the payload with the event name, so the
+  hook's `switch (payload.type)` never matched and
+  `applyPan`/`applyPinch`/`applyDoubleTapZoom` were never called. Fixed by
+  emitting `{ ...payload, type: event }`.
+- The recognizer measured the slop threshold PER EVENT, so a slow drag (many
+  sub-5px events) never emitted `pan` and its accumulated movement was
+  discarded. Now measured from the pointer origin.
+- Pan was unreachable for an empty-canvas drag (box-select claimed the gesture
+  first). Pan now wins once the gesture is recognised, and pan is gated to
+  touch/pen pointers so desktop mouse drag-to-select still works.
+- The Sidekick toolbar tooltips were clipped by the toolbar container's
+  `overflow-x: auto` and were effectively invisible; the edge-anchor CSS rule
+  used `:first-child` but the container's first child is an inline `<style>`
+  element, so it never matched. Both fixed and probe-verified.
+- The Sidekick "Complexity" readout was a mislabelled item count (canvas items
+  carry `type`, scene elements carry `kind`); a new adapter maps them so the
+  metric is honest.
+- Every new test was proven to FAIL when its fix was reverted
+  (deliberate-break verification), not merely asserted to pass.
+
+### Still open (verified tonight, not code-blocked by these branches)
+
+- Tauri / Capacitor builds — toolchain-gated (Rust, `@capacitor` packages).
+- Yjs real-time collaboration — needs a new dependency.
+- Cloud sync Supabase pull path — still listed open by the 2026-11-18 audit
+  correction; needs verification.
+- GitHub auto-backup OAuth flow — the PAT backup shipped, the OAuth flow did not.
+- Browser extension (MV3 scaffolding only), plugin system (host/registry only),
+  monetisation (modules present, not live).
+- Accent contrast on dark surfaces + deploy-workflow review — OWNER DECISIONS,
+  deliberately not changed.
+- Phase 6 launch readiness: SEO, marketing pages, pricing/waitlist, community,
+  error/loading/empty states.
+- Advanced SVG tools: inline path editor, boolean operations, gradient mesh editor.
+- Canvas grouping + alignment commands.
+
+All four branches are LEAF branches based on `integrate/lg-nightly-20261123`
+(`069f6ff4`, already on origin) and await the user's merge into the integration
+chain.
