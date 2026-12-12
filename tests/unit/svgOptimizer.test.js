@@ -189,8 +189,7 @@ describe('svgOptimizer', () => {
     it('counts unicode characters correctly via TextEncoder (é = 2 bytes)', () => {
       const original = 'héllo';
       const optimised = 'hlló'; // just a placeholder
-      const { estimateSvgSavings } = require('../../src/lib/scenes/svgOptimizer.js');
-      // Use actual function:
+      // Use the top-level import instead of require():
       const result = estimateSvgSavings(original, optimised);
       // 'héllo' encoded: é is 2 bytes, h=1, é=2, l=1, l=1, o=1 => total 8
       // This is approximate; just verify it runs without Buffer error.
