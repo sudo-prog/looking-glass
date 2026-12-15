@@ -3,7 +3,7 @@
  * V0.6: React 18 + SQLite + Rich Text + Spaces + Tags + AI + ScratchPad
  *       + Selection toolbar + Folder modal + rich Lightbox
  */
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { Toaster, toast } from 'react-hot-toast';
 import { useStore } from '../store/useStore.js';
 import { HistoryManager, AddItemCommand, DeleteItemCommand, MoveItemCommand, UpdateItemCommand, StackCommand, FolderCommand } from '../history/HistoryManager.js';
@@ -23,6 +23,10 @@ import { CommandPalette } from '../ui/CommandPalette.jsx';
 import { SpacesManager } from '../ui/SpacesManager.jsx';
 import { FolderViewModal } from '../ui/FolderViewModal.jsx';
 import { FicharioStyleEditor } from '../ui/FicharioStyleEditor.jsx';
+import { CanvasContextMenu, SelectionActionMenu } from '../ui/CanvasContextMenu.jsx';
+import { BookmarksBrowser } from '../ui/BookmarksBrowser.jsx';
+import { loadFolderConfig } from '../utils/folderConfig.js';
+import { ITEM_TYPES, getFolderStyle } from '../data/schema.js';
 import LiquidOrb from '../ui/LiquidOrb.jsx';
 import { OnboardingTour } from '../ui/OnboardingTour.jsx';
 import { ImmichPanel } from '../ui/ImmichPanel.jsx';
@@ -73,6 +77,8 @@ export function App() {
     addToStack,
     unstackToCanvas,
     createFolder,
+    createEmptyFolder,
+    createFolderFromSelection,
     addToFolder,
     removeFromFolder,
     removeFromStack,
@@ -97,6 +103,9 @@ export function App() {
 
   const [lightboxItem, setLightboxItem] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
+  const [canvasMenu, setCanvasMenu] = useState(null);        // right-click on empty canvas
+  const [selectionMenu, setSelectionMenu] = useState(null);  // right-drag lasso → actions
+  const [showBookmarksBrowser, setShowBookmarksBrowser] = useState(false);
   const [aiSummarise, setAiSummarise] = useState(null);
   const [spacesOpen, setSpacesOpen] = useState(false);
   const [showTags, setShowTags] = useState(false);
@@ -307,6 +316,87 @@ export function App() {
     }
     useStore.setState({ undoCounts: history.current.getCounts() });
   }, []);
+
+  // filteredItems has to be computed before any useCallback that names it —
+  // a `const` further down the function is still in its temporal dead zone
+  // when an earlier callback's dependency array is read.
+  const filteredItems = getFilteredItems();
+
+  // ── Empty-canvas context menu ───────────────────────────────────────
+  // Right-click on empty canvas → New Folder / New Note / Add URL / Select All.
+  const handleCanvasMenuAction = useCallback(async (action) => {
+    const state = useStore.getState();
+    if (action === 'new-folder') {
+      const pos = canvasMenu
+        ? { x: (canvasMenu.x - state.viewport.x) / state.viewport.scale, y: (canvasMenu.y - state.viewport.y) / state.viewport.scale }
+        : {};
+      const folder = await createEmptyFolder({ ...pos, style: loadFolderConfig() });
+      if (folder) {
+        history.current.push(new FolderCommand(folder, []));
+        useStore.setState({ undoCounts: history.current.getCounts() });
+      }
+      return;
+    }
+    if (action === 'new-note') { addNote(); return; }
+    if (action === 'add-url') { addUrl('https://'); return; }
+    if (action === 'select-all') {
+      setSelection(new Set(filteredItems.map((i) => i.id)));
+      return;
+    }
+  }, [canvasMenu, createEmptyFolder, addNote, addUrl, setSelection, filteredItems]);
+
+  // ── Right-drag lasso → selection actions ────────────────────────────
+  const handleSelectionMenuAction = useCallback(async (action) => {
+    if (!selectionMenu) return;
+    if (action === 'new-folder') {
+      const state = useStore.getState();
+      const sourceItems = selectionMenu.ids
+        .map((id) => state.items.find((i) => i.id === id))
+        .filter(Boolean);
+      const folder = await createFolderFromSelection(
+        selectionMenu.ids, 'Folder name', '', loadFolderConfig(),
+      );
+      if (folder) {
+        history.current.push(new FolderCommand(folder, sourceItems));
+        useStore.setState({ undoCounts: history.current.getCounts() });
+      }
+      return;
+    }
+    if (action === 'select-all') {
+      setSelection(new Set(filteredItems.map((i) => i.id)));
+    }
+  }, [selectionMenu, createFolderFromSelection, setSelection, filteredItems]);
+
+  // ── Folder settings helpers ──────────────────────────────────────────
+  const folderItems = useMemo(
+    () => items.filter((i) => i.type === ITEM_TYPES.FOLDER),
+    [items],
+  );
+
+  /** Settings → Folders → "New folder with these settings". */
+  const handleCreateFolderFromSettings = useCallback(async (style) => {
+    const state = useStore.getState();
+    const vp = state.viewport;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const folder = await createEmptyFolder({
+      x: (-vp.x + vw / 2) / vp.scale,
+      y: (-vp.y + vh / 2) / vp.scale,
+      title: style?.label || 'Folder name',
+      style,
+    });
+    if (folder) {
+      history.current.push(new FolderCommand(folder, []));
+      useStore.setState({ undoCounts: history.current.getCounts() });
+      toast.success(`Folder "${folder.content.title}" created`);
+    }
+  }, [createEmptyFolder]);
+
+  /** Settings → Folders → apply the editor settings to an existing folder. */
+  const handleRestyleFolder = useCallback(async (folderId, style) => {
+    await updateItem(folderId, { style: { folder: getFolderStyle(style) } });
+    toast.success('Folder updated');
+  }, [updateItem]);
 
   const handleDeleteSelected = useCallback(async () => {
     const state = useStore.getState();
@@ -587,9 +677,6 @@ export function App() {
     await useStore.getState().ficharioMergeInto(sourceId, targetId);
   }, []);
 
-  // filteredItems must be computed before any useCallback that references it
-  // (temporal dead zone fix - this was causing ReferenceError)
-  const filteredItems = getFilteredItems();
   const handleDrop = useCallback(async (drops) => {
     for (const drop of drops) {
       switch (drop.kind) {
@@ -679,6 +766,10 @@ export function App() {
         onTokensOpen={() => setShowTokens(true)}
         onPluginsOpen={() => setShowPlugins(true)}
         onScenesOpen={() => setShowScenes(true)}
+        onBookmarksBrowserOpen={() => setShowBookmarksBrowser(true)}
+        onCreateFolder={handleCreateFolderFromSettings}
+        folders={folderItems}
+        onRestyleFolder={handleRestyleFolder}
       />
       <div data-main-content style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <DropZoneHandler viewport={viewport} onDrop={handleDrop}>
@@ -711,6 +802,8 @@ export function App() {
             onAddToFolder={handleAddToFolder}
             onAddToFichario={handleAddToFichario}
             onContextMenu={(item, x, y) => setContextMenu({ item, x, y })}
+            onCanvasContextMenu={(x, y) => setCanvasMenu({ x, y })}
+            onRightDragSelect={(ids, x, y) => setSelectionMenu({ ids, x, y })}
             onOpenFolder={setOpenFolderId}
             onColorSelected={handleColorSelected}
             onCopyLinkSelected={handleCopyLinkSelected}
@@ -782,7 +875,7 @@ export function App() {
       {/* ScratchPad overlay */}
       <ScratchPad />
 
-      {/* Context menu */}
+      {/* Context menu (card) */}
       {contextMenu && (
         <SmartContextMenu
           isOpen
@@ -794,6 +887,36 @@ export function App() {
           onAction={handleContextAction}
         />
       )}
+
+      {/* Context menu (empty canvas) */}
+      {canvasMenu && (
+        <CanvasContextMenu
+          x={canvasMenu.x}
+          y={canvasMenu.y}
+          onClose={() => setCanvasMenu(null)}
+          onAction={handleCanvasMenuAction}
+        />
+      )}
+
+      {/* Right-drag lasso → selection actions */}
+      {selectionMenu && (
+        <SelectionActionMenu
+          x={selectionMenu.x}
+          y={selectionMenu.y}
+          count={selectionMenu.ids.length}
+          onClose={() => setSelectionMenu(null)}
+          onAction={handleSelectionMenuAction}
+        />
+      )}
+
+      {/* Bookmarks browser */}
+      <BookmarksBrowser
+        isOpen={showBookmarksBrowser}
+        onClose={() => setShowBookmarksBrowser(false)}
+        items={items}
+        selectedIds={selectedIds}
+        onSelectItem={selectItem}
+      />
 
       {/* AI Summarise Panel */}
       {aiSummarise && (

@@ -43,11 +43,11 @@ export const THEME_DEFAULTS = {
   // Canvas texture
   canvasTexture: 'dot-grid',  // 'none' | 'dot-grid' | 'linen' | 'graph-paper'
   menuIconOrder: [
-      'canvas', 'search', 'library', 'spaces', 'tags', 'ratings', 'saved', 'scenes', 'settings',
+      'canvas', 'search', 'library', 'spaces', 'tags', 'ratings', 'saved', 'browser', 'scenes', 'settings',
     ],
     removedIcons: [],
     allIconIds: [
-      'canvas', 'search', 'library', 'spaces', 'tags', 'saved', 'scenes',
+      'canvas', 'search', 'library', 'spaces', 'tags', 'saved', 'browser', 'scenes',
       'starred', 'archive', 'home', 'export', 'note', 'bookmark', 'url', 'settings', 'plugins', 'sync',
     ],
   };

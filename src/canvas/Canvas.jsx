@@ -38,6 +38,8 @@ export function Canvas({
   onAddToFolder,
   onAddToFichario,
   onContextMenu,
+  onCanvasContextMenu,
+  onRightDragSelect,
   onOpenFolder,
   onColorSelected,
   onCopyLinkSelected,
@@ -67,6 +69,10 @@ export function Canvas({
   const [selectBox, setSelectBox] = useState(null); // { startX, startY, x, y, w, h } in screen coords
   const isBoxSelecting = useRef(false);
   const boxAdditive = useRef(false);
+  // Right-button drag = macOS-style lasso. Track it separately so the
+  // selection can be turned into a folder when the button is released.
+  const isRightDragging = useRef(false);
+  const rightDragMoved = useRef(false);
 
   // Keep transformRef in sync
   useEffect(() => { transformRef.current = transform; }, [transform]);
@@ -151,6 +157,27 @@ export function Canvas({
     if (e.target === viewportRef.current || e.target === worldRef.current) {
       setPicker(null);
 
+      // Right button on empty canvas = lasso drag (macOS idiom). It must
+      // NOT pan the canvas, and a right-click without movement falls through
+      // to the empty-canvas context menu.
+      if (e.button === 2) {
+        isRightDragging.current = true;
+        rightDragMoved.current = false;
+        const rect = viewportRef.current.getBoundingClientRect();
+        setSelectBox({
+          startX: e.clientX - rect.left,
+          startY: e.clientY - rect.top,
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          w: 0,
+          h: 0,
+        });
+        isBoxSelecting.current = true;
+        boxAdditive.current = e.shiftKey || e.ctrlKey || e.metaKey;
+        viewportRef.current.setPointerCapture(e.pointerId);
+        return;
+      }
+
       // Start a potential drag-select box. We don't commit to panning vs.
       // box-select until the pointer actually moves (see handlePointerMove),
       // so a plain click on empty canvas still clears selection as before.
@@ -219,6 +246,7 @@ export function Canvas({
         // rather than a canvas pan.
         if (Math.abs(dx) > DRAG_SELECT_THRESHOLD || Math.abs(dy) > DRAG_SELECT_THRESHOLD) {
           isPanning.current = false;
+          if (isRightDragging.current) rightDragMoved.current = true;
         }
         return {
           ...prev,
@@ -282,7 +310,7 @@ export function Canvas({
     }
   }, []);
 
-  const finishBoxSelect = useCallback(() => {
+  const finishBoxSelect = useCallback((options = {}) => {
     if (!selectBox || !worldRef.current) return;
     const { x, y, w, h } = selectBox;
 
@@ -306,19 +334,23 @@ export function Canvas({
       });
 
       if (hitIds.length > 0) {
-        if (boxAdditive.current) {
-          onSetSelection?.(new Set([...selectedIds, ...hitIds]));
-        } else {
-          onSetSelection?.(new Set(hitIds));
+        const next = boxAdditive.current
+          ? new Set([...selectedIds, ...hitIds])
+          : new Set(hitIds);
+        onSetSelection?.(next);
+        // Right-button lasso: hand the hit ids to the parent so it can
+        // offer "New Folder" for exactly this selection (macOS / iOS idiom).
+        if (options.rightDrag) {
+          onRightDragSelect?.([...next], options.clientX, options.clientY);
         }
-      } else if (!boxAdditive.current) {
+      } else if (!boxAdditive.current && !options.rightDrag) {
         onClearSelection();
       }
     }
 
     setSelectBox(null);
     isBoxSelecting.current = false;
-  }, [selectBox, selectedIds, onSetSelection, onClearSelection]);
+  }, [selectBox, selectedIds, onSetSelection, onClearSelection, onRightDragSelect]);
 
   const handlePointerUp = useCallback((e) => {
     // Clean up pinch-zoom pointer tracking
@@ -333,10 +365,17 @@ export function Canvas({
     });
 
     const wasBoxSelecting = isBoxSelecting.current;
+    const wasRightDrag = isRightDragging.current;
+    const rightMoved = rightDragMoved.current;
     const boxHadArea = selectBox && (selectBox.w > DRAG_SELECT_THRESHOLD || selectBox.h > DRAG_SELECT_THRESHOLD);
 
+    isRightDragging.current = false;
+    rightDragMoved.current = false;
+
     if (wasBoxSelecting) {
-      finishBoxSelect();
+      finishBoxSelect(wasRightDrag
+        ? { rightDrag: rightMoved, clientX: e.clientX, clientY: e.clientY }
+        : {});
     }
 
     if (isPanning.current) {
@@ -459,6 +498,16 @@ export function Canvas({
 
   // ── Selection toolbar handlers ────────────────────────────────────────
 
+  // ── Empty-canvas right-click menu ─────────────────────────────────────
+  // Cards stop propagation of their own contextmenu event, so anything that
+  // reaches the viewport is a right-click on empty canvas.
+  const handleViewportContextMenu = useCallback((e) => {
+    if (e.target.closest('.canvas-card')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onCanvasContextMenu?.(e.clientX, e.clientY);
+  }, [onCanvasContextMenu]);
+
   const selectedArray = [...selectedIds];
   const selectedColor = (() => {
     if (selectedArray.length !== 1) return null;
@@ -488,6 +537,7 @@ export function Canvas({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onContextMenu={handleViewportContextMenu}
       /* onWheel is intentionally omitted — handled via non-passive useEffect above */
     >
       <div

@@ -5,6 +5,50 @@
  * Extend via `meta` and `style` — never break base fields.
  */
 
+/**
+ * FOLDER STYLE — the folder card's editor surface.
+ *
+ * Mirrors the prop surface of the React Bits "Folder" component
+ * (https://reactbits.dev/components/folder) so the Settings editor and the
+ * canvas folder card speak the same contract. Every key is optional; the
+ * defaults below are what a freshly created folder uses.
+ */
+export const FOLDER_STYLE_DEFAULTS = {
+  render: 'glass',      // 'glass' | 'paper'
+  mode: 'book',         // 'book' | 'flap'
+  variant: 'glass',     // 'glass' | 'solid' | 'matte'
+  content: 'photos',    // 'photos' | 'documents'
+  layout: 'spread',     // 'spread' | 'stack' | 'row'
+  color: '#7aa7ff',
+  paperColor: '#ffffff',
+  label: '',
+  tabPosition: 'right', // 'left' | 'center' | 'right'
+  openOn: 'click',      // 'click' | 'hover'
+  size: 1,
+  frost: 0.25,
+  tilt: 0.5,
+  speed: 1,
+  bounce: 0.4,
+  peek: true,
+  intro: true,
+  draggable: true,
+  zoomOnClick: true,
+  closeOnOutsideClick: true,
+  theme: 'dark',        // 'dark' | 'light'
+};
+
+/** Named starting points offered in Settings → Folders. */
+export const FOLDER_STYLE_PRESETS = {
+  classic:   { mode: 'flap', variant: 'solid', content: 'documents', color: '#3d8bff', label: 'Projects', tabPosition: 'right' },
+  glass:     { mode: 'flap', variant: 'glass', content: 'photos', color: '#7aa7ff', label: 'Photos', tabPosition: 'right' },
+  book:      { mode: 'book', variant: 'solid', content: 'documents', color: '#3d8bff', label: 'Projects', tabPosition: 'right' },
+  portfolio: { mode: 'book', variant: 'matte', content: 'photos', color: '#2b2b30', label: 'Portfolio', tabPosition: 'right' },
+  manila:    { mode: 'book', variant: 'solid', content: 'documents', color: '#e6c78f', label: 'Archive', tabPosition: 'right' },
+};
+
+/** Deep-merge a partial style over the defaults. */
+export const getFolderStyle = (style) => ({ ...FOLDER_STYLE_DEFAULTS, ...(style || {}) });
+
 export const ITEM_TYPES = {
   BOOKMARK: 'bookmark',
   WEB_CLIP: 'web_clip',

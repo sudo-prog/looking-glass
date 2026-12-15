@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { store as idbStore } from '../data/store.js';
-import { createItem, ITEM_TYPES, createFicharioPage, FICHARIO_COLOR_ORDER, FICHARIO_PAGE_KINDS } from '../data/schema.js';
+import { createItem, ITEM_TYPES, createFicharioPage, FICHARIO_COLOR_ORDER, FICHARIO_PAGE_KINDS, getFolderStyle } from '../data/schema.js';
 import { spacesSlice } from '../ui/spacesSlice.js';
 import { immichSlice } from './immichSlice.js';
 import { playSound } from '../utils/microSounds.js';
@@ -572,7 +572,34 @@ export const useStore = create((set, get) => ({
   },
 
   importData: async (data) => {
-    if (data.items) {
+    // ── Multi-canvas payload (export format v0.3) ──────────────────────
+    // Each canvas in the file becomes its own Space; its items are
+    // re-parented onto the newly created canvas id.
+    if (Array.isArray(data.canvases) && data.canvases.length > 0) {
+      let lastCanvasId = null;
+      for (const canvas of data.canvases) {
+        const canvasId = crypto.randomUUID();
+        const now = Date.now();
+        await idbStore.saveCanvas({
+          id: canvasId,
+          name: canvas.name || 'Imported Space',
+          viewport: canvas.viewport || { x: 0, y: 0, scale: 1 },
+          created_at: canvas.created_at || now,
+          updated_at: now,
+        });
+        const items = (canvas.items || []).map((item) => ({ ...item, canvas_id: canvasId }));
+        await idbStore.bulkImport(items);
+        lastCanvasId = canvasId;
+      }
+      if (lastCanvasId) {
+        await get().initSpaces();
+        await get().switchSpace(lastCanvasId);
+      }
+      return { spaces: data.canvases.length };
+    }
+
+    // ── Flat payload (single canvas) ───────────────────────────────────
+    if (Array.isArray(data.items)) {
       const state = get();
       const canvasId = state.canvasId;
       const itemsWithCanvas = data.items.map((item) => ({ ...item, canvas_id: canvasId }));
@@ -846,6 +873,84 @@ export const useStore = create((set, get) => ({
     // Micro-sound: a folder is a newly created card
     playSound('create');
     // Refresh space item count after creating folder
+    get().refreshSpaceCount(state.canvasId);
+    return folderItem;
+  },
+
+  /** Create an EMPTY folder at a world position (right-click → New Folder).
+   *  Folder style comes from the current Settings → Folders defaults. */
+  createEmptyFolder: async (overrides = {}) => {
+    const state = get();
+    const vp = state.viewport;
+    const center = newItemScreenCenter(vp);
+    const now = Date.now();
+    const folderItem = createItem({
+      canvas_id: state.canvasId,
+      type: ITEM_TYPES.FOLDER,
+      x: overrides.x ?? center.x,
+      y: overrides.y ?? center.y,
+      width: 220,
+      content: {
+        title: overrides.title || 'Folder name',
+        description: overrides.description || '',
+      },
+      meta: {
+        child_items: [],
+        folder_open: false,
+        source: 'manual',
+      },
+      style: {
+        folder: overrides.style ? getFolderStyle(overrides.style) : undefined,
+      },
+      z_index: state.items.length,
+    });
+    await idbStore.upsertItem(folderItem);
+    set((s) => ({
+      items: [...s.items, folderItem],
+      selectedIds: new Set([folderItem.id]),
+    }));
+    playSound('create');
+    get().refreshSpaceCount(state.canvasId);
+    return folderItem;
+  },
+
+  /** Create a folder from an explicit set of item ids (marquee → new folder).
+   *  The folder lands at the centre of the items it swallows. */
+  createFolderFromSelection: async (itemIds, name = 'Folder name', description = '', style = null) => {
+    const state = get();
+    const sourceItems = itemIds
+      .map((id) => state.items.find((i) => i.id === id))
+      .filter(Boolean);
+    if (sourceItems.length === 0) return null;
+
+    const anchor = sourceItems[0];
+    const folderItem = createItem({
+      canvas_id: state.canvasId,
+      type: ITEM_TYPES.FOLDER,
+      x: anchor.x,
+      y: anchor.y,
+      width: 220,
+      content: { title: name, description },
+      meta: {
+        child_items: sourceItems,
+        folder_open: false,
+        source: 'manual',
+      },
+      style: {
+        folder: style ? getFolderStyle(style) : undefined,
+      },
+      z_index: Math.max(...sourceItems.map((i) => i.z_index || 0)) + 1,
+    });
+
+    for (const item of sourceItems) {
+      await idbStore.deleteItem(item.id);
+    }
+    await idbStore.upsertItem(folderItem);
+    set((s) => ({
+      items: [...s.items.filter((i) => !itemIds.includes(i.id)), folderItem],
+      selectedIds: new Set([folderItem.id]),
+    }));
+    playSound('create');
     get().refreshSpaceCount(state.canvasId);
     return folderItem;
   },

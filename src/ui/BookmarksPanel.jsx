@@ -28,6 +28,9 @@ import { fetchStars } from '../bookmarks/githubStarsImport.js';
 import { parseXArchive } from '../bookmarks/xArchiveParser.js';
 import { dedupeByUrl } from '../bookmarks/bookmarkDedupe.js';
 import { reorderById, isValidDrop } from '../bookmarks/dndReorder.js';
+import {
+  importSafariBookmarksHtml, importSafariReadingListHtml, countBookmarks,
+} from '../bookmarks/safariImport.js';
 
 /**
  * Parse Netscape Bookmark File Format (browser bookmark HTML export).
@@ -91,6 +94,7 @@ export function BookmarksPanel({ isOpen, onClose }) {
   const [xArchiveRaw, setXArchiveRaw] = useState('');
   const fileInputRef = useRef(null);
   const xFileInputRef = useRef(null);
+  const safariInputRef = useRef(null);
   const bookmarksRef = useRef([]);
   const [reorderKey, setReorderKey] = useState(0);
 
@@ -278,6 +282,75 @@ export function BookmarksPanel({ isOpen, onClose }) {
   // Delete a bookmark
   const handleDelete = useCallback(async (id) => {
     await useStore.getState().deleteItem(id);
+  }, []);
+
+  // Import a Safari export (Bookmarks.html / ReadingList.html, or a .zip
+  // containing both). Unlike the flat browser import, this PRESERVES the
+  // Safari folder tree as Looking Glass glass folders.
+  const handleSafariImport = useCallback(async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImporting(true);
+    setImportResult(null);
+
+    try {
+      const name = file.name.toLowerCase();
+      let bookmarksHtml = '';
+      let readingListHtml = '';
+
+      if (name.endsWith('.zip')) {
+        // Unzip in the browser with the platform DecompressionStream —
+        // no dependency, works in Chromium/Safari/Firefox.
+        const { readZipEntries } = await import('../bookmarks/zipReader.js');
+        const entries = await readZipEntries(file);
+        bookmarksHtml = entries.Bookmarks?.text || '';
+        readingListHtml = entries.ReadingList?.text || '';
+        if (!bookmarksHtml && !readingListHtml) {
+          throw new Error('No Bookmarks.html or ReadingList.html inside the archive');
+        }
+      } else {
+        const text = await file.text();
+        if (/reading\s*list/i.test(text.slice(0, 400))) readingListHtml = text;
+        else bookmarksHtml = text;
+      }
+
+      const state = useStore.getState();
+      const imported = [];
+
+      if (bookmarksHtml) {
+        const { items } = importSafariBookmarksHtml(bookmarksHtml, { spaceName: 'Safari Bookmarks' });
+        imported.push(...items);
+      }
+      if (readingListHtml) {
+        const { items } = importSafariReadingListHtml(readingListHtml);
+        imported.push(...items);
+      }
+
+      // Place the imported folders on a grid in the current canvas.
+      const COLS = 5;
+      const GAP_X = 300;
+      const GAP_Y = 320;
+      imported.forEach((item, index) => {
+        item.x = 120 + (index % COLS) * GAP_X;
+        item.y = 120 + Math.floor(index / COLS) * GAP_Y;
+      });
+
+      for (const item of imported) {
+        await state.addItem(item);
+      }
+
+      const total = countBookmarks(imported);
+      setImportResult({
+        success: true,
+        message: `Imported ${imported.length} folder${imported.length === 1 ? '' : 's'} · ${total} bookmarks`,
+      });
+    } catch (err) {
+      setImportResult({ success: false, message: `Safari import failed: ${err.message}` });
+    }
+
+    setImporting(false);
+    if (safariInputRef.current) safariInputRef.current.value = '';
   }, []);
 
   // Import from GitHub stars — fetch path using a personal access token.
@@ -518,6 +591,38 @@ export function BookmarksPanel({ isOpen, onClose }) {
               type="file"
               accept=".html,.htm"
               onChange={handleBrowserImport}
+              style={{ display: 'none' }}
+            />
+
+            {/* Safari export import — preserves the folder tree */}
+            <button
+              onClick={() => safariInputRef.current?.click()}
+              disabled={importing}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '10px',
+                padding: '10px 14px', minHeight: '44px', borderRadius: '10px',
+                border: '1px solid rgba(122,167,255,0.35)',
+                background: 'rgba(122,167,255,0.08)',
+                color: 'var(--text-primary)',
+                cursor: importing ? 'wait' : 'pointer',
+                fontFamily: 'var(--font-ui)', fontSize: '12px',
+                textAlign: 'left',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <FolderOpen size={18} weight="regular" style={{ color: '#7aa7ff', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontWeight: 500 }}>Safari Export</div>
+                <div style={{ fontSize: '10px', color: 'var(--text-disabled)', marginTop: '2px' }}>
+                  Keeps your Safari folders as glass folders (.html or .zip)
+                </div>
+              </div>
+            </button>
+            <input
+              ref={safariInputRef}
+              type="file"
+              accept=".html,.htm,.zip"
+              onChange={handleSafariImport}
               style={{ display: 'none' }}
             />
 

@@ -37,6 +37,7 @@ const ICON_MAP = {
   tags:     Tag,
   ratings:  Star,
   saved:    BookmarkSimple,
+  browser:  Globe,
   starred:  Star,
   archive:  Archive,
   home:     House,
@@ -57,6 +58,7 @@ const ICON_LABELS = {
   tags:     'Tags',
   ratings:  'Ratings',
   saved:    'Bookmarks',
+  browser:  'Bookmarks Browser',
   starred:  'Starred',
   archive:  'Archive',
   home:     'Home',
@@ -137,8 +139,15 @@ const SECTION_FLYOUTS = {
     icon: BookmarkSimple,
     sections: [
       {
+        title: 'BROWSE',
         items: [
-          { id: 'bookmark', label: 'Open Bookmarks', Icon: BookmarkSimple },
+          { id: 'browser', label: 'Open Bookmarks Browser', Icon: Globe },
+        ],
+      },
+      {
+        title: 'MANAGE',
+        items: [
+          { id: 'bookmark', label: 'Import / Manage Bookmarks', Icon: BookmarkSimple },
         ],
       },
     ],
@@ -181,7 +190,7 @@ const SECTION_FLYOUTS = {
   },
 };
 
-export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen }) {
+export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen, onBookmarksBrowserOpen, onCreateFolder, folders, onRestyleFolder }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeItem, setActiveItem] = useState('canvas');
@@ -275,6 +284,7 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
 
     if (id === 'spaces')            onSpacesOpen?.();
     else if (id === 'saved' || id === 'bookmark') setShowBookmarks(true);
+    else if (id === 'browser')         onBookmarksBrowserOpen?.();
     else if (id === 'search')       onSearch?.();
     else if (id === 'library')      onSearch?.();
     else if (id === 'tags')         onTagsOpen?.();
@@ -289,7 +299,7 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     else if (id === 'tokens')     onTokensOpen?.();
     else if (id === 'plugins')    onPluginsOpen?.();
     else if (id === 'scenes')       onScenesOpen?.();
-  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen]);
+  }, [onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen, onBookmarksBrowserOpen]);
 
   const handleFlyoutClick = useCallback((id) => {
     handleNavClick(id);
@@ -383,7 +393,8 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
         >
           <List size={22} weight="regular" />
         </button>
-        <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)} />
+        <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)}
+          onCreateFolder={onCreateFolder} folders={folders} onRestyleFolder={onRestyleFolder} />
         <BookmarksPanel isOpen={showBookmarks} onClose={() => setShowBookmarks(false)} />
       </>
     );
@@ -403,7 +414,8 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
         >
           <List size={22} weight="regular" />
         </button>
-        <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)} />
+        <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)}
+          onCreateFolder={onCreateFolder} folders={folders} onRestyleFolder={onRestyleFolder} />
         <BookmarksPanel isOpen={showBookmarks} onClose={() => setShowBookmarks(false)} />
       </>
     );
@@ -584,7 +596,9 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
 
       {/* ── Panels ── */}
       <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)}
-        onMenuIconsChange={(order) => setMenuIcons(order)} />
+        onMenuIconsChange={(order) => setMenuIcons(order)}
+        onCreateFolder={onCreateFolder} folders={folders} onRestyleFolder={onRestyleFolder} />
+      onCreateFolder={onCreateFolder} folders={folders} onRestyleFolder={onRestyleFolder} />
       <BookmarksPanel isOpen={showBookmarks} onClose={() => setShowBookmarks(false)} />
     </>
   );

@@ -24,6 +24,7 @@ import { AudioMemoCard } from './AudioMemoCard.jsx';
 import { PDFViewerCard } from './PDFViewerCard.jsx';
 import { WebClipScreenshotCard } from './WebClipScreenshotCard.jsx';
 import { FicharioCard } from './FicharioCard.jsx';
+import { GlassFolderCard } from '../ui/GlassFolderCard.jsx';
 import { BlockTypeMenu } from '../ui/BlockTypeMenu.jsx';
 import { TagEditor } from '../ui/TagsSystem.jsx';
 import { StarRating } from '../ui/RatingSystem.jsx';
@@ -694,7 +695,7 @@ export function CanvasCard({ item, isSelected, scale, onSelect, onDragStart, onS
     case ITEM_TYPES.STACK:
       card = <StackCard item={item} isSelected={isSelected} onSelect={onSelect} onDragStart={onDragStart} />; break;
     case ITEM_TYPES.FOLDER:
-      card = <FolderCard item={item} isSelected={isSelected} onSelect={onSelect} onDragStart={onDragStart} onSave={onSave} onOpen={onOpenFolder} />; break;
+      card = <GlassFolderCard item={item} isSelected={isSelected} onSelect={onSelect} onDragStart={onDragStart} onOpen={onOpenFolder} scale={scale} />; break;
     case ITEM_TYPES.WEB_CLIP_SCREENSHOT:
       card = <WebClipScreenshotCard item={item} isSelected={isSelected} onSelect={onSelect} onDragStart={onDragStart} onSave={onSave} onDelete={onDelete} onLightbox={onLightbox} />; break;
     case ITEM_TYPES.AUDIO:
