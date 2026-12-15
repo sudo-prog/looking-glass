@@ -9,6 +9,7 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getProviders, loadAIConfig, saveAIConfig, getProviderDef, addCustomProvider, removeCustomProvider, refreshProviders } from '../utils/aiConfig.js';
+import { MarbleBall, paintTextCoverage } from '../lib/glass/marble-glass.js';
 import './LiquidOrb.css';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -320,6 +321,7 @@ export default function LiquidOrb() {
   const [newProviderNeedsKey, setNewProviderNeedsKey] = useState(true);
 
   const orbRef = useRef(null);
+  const marbleRef = useRef(null);
   const fdefsRef = useRef(null);
   const filterRef = useRef(null);
   const feImgRef = useRef(null);
@@ -337,12 +339,16 @@ export default function LiquidOrb() {
     const fdefs = fdefsRef.current;
     if (!fdefs) return;
 
+    // The displacement lens goes on the glass layer only. It used to be
+    // applied to the whole orb, which would now drag the marble's own
+    // ray-traced surface around with it.
+    const target = orbRef.current?.querySelector('.lg-orb-glass');
     if (!filterRef.current) {
       fdefs.innerHTML = buildFilter(id, url, lens);
       filterRef.current = fdefs.querySelector('filter');
       feImgRef.current = filterRef.current?.querySelector('feImage');
       feDispRef.current = filterRef.current?.querySelector('feDisplacementMap');
-      if (orbRef.current) orbRef.current.style.filter = `url(#${id})`;
+      if (target) target.style.filter = `url(#${id})`;
       return;
     }
     filterRef.current.id = id;
@@ -353,7 +359,35 @@ export default function LiquidOrb() {
     if (feDispRef.current) {
       feDispRef.current.setAttribute('scale', (lens.scale * lens.depth * 28).toFixed(1));
     }
-    if (orbRef.current) orbRef.current.style.filter = `url(#${id})`;
+    if (target) target.style.filter = `url(#${id})`;
+  }, []);
+
+  // ── The marble ───────────────────────────────────────────────────
+  // The orb is a clear glass marble: the same ray-traced ball the Fabric
+  // Kit marble is, sitting on the canvas and magnifying the cards under it.
+  useEffect(() => {
+    const host = orbRef.current;
+    if (!host) return;
+    const marble = new MarbleBall(host, {
+      size: ORB_LENS.W,
+      painter: (g, w, h, region) => {
+        // The page the marble sits on is the canvas: its cards and their
+        // text, painted white on black, which the glass then refracts.
+        const world = document.getElementById('canvas-world');
+        if (!world) return;
+        paintTextCoverage(g, world, region, { scale: 1 });
+      },
+    });
+    marbleRef.current = marble;
+    // A handle, so a headless run can ask the marble what it drew.
+    if (typeof window !== 'undefined') window.__lgMarble = marble;
+    const onTheme = () => marble.draw();
+    document.addEventListener('theme-change', onTheme);
+    return () => {
+      document.removeEventListener('theme-change', onTheme);
+      marble.destroy();
+      marbleRef.current = null;
+    };
   }, []);
 
   // ── Init spring ──────────────────────────────────────────────────

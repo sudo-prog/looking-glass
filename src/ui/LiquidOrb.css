@@ -71,6 +71,18 @@
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;
 }
+/* The marble: the ray-traced ball, under the icon. Its canvas is larger
+   than the orb (the ball needs a table around it), so the orb clips it —
+   and it clips it to a CIRCLE, or the page around the ball shows as a
+   square of table. */
+.lg-orb{
+  overflow:hidden;
+  border-radius:50%;
+}
+.lg-orb .lg-marble-ball{
+  pointer-events:none;z-index:1;
+  mix-blend-mode:normal;
+}
 .lg-orb-icon{color:var(--orb-fg);position:relative;z-index:2;}
 .lg-orb-rim{
   position:absolute;inset:0;border-radius:50%;

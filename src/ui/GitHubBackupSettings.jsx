@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Push, CloudUpload } from '@phosphor-icons/react';
 import { readBackupConfig, writeBackupConfig, runBackup } from '../lib/githubBackup';
 
 const INPUT_STYLE = {

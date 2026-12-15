@@ -4,7 +4,7 @@
  * Controls: Full theme (glass/colors/background/font), icons, AI, data.
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, GearSix, Sun, Moon, Trash, Download, Sparkle, Palette, Eye, Image, TextT, Upload, SpeakerHigh } from '@phosphor-icons/react';
+import { X, GearSix, Sun, Moon, Trash, Download, Sparkle, Palette, Eye, Image, TextT, Upload, SpeakerHigh, FolderSimple } from '@phosphor-icons/react';
 import { toggleTheme, isDark } from '../utils/theme';
 import { loadAIConfig, saveAIConfig, getProviderDef, resolveEndpoint, testConnection } from '../utils/aiConfig.js';
 import { loadThemeConfig, saveThemeConfig, applyThemeConfig, THEME_DEFAULTS, getThicknessRadius } from '../utils/themeConfig.js';
@@ -12,6 +12,7 @@ import { loadSoundConfig, saveSoundConfig, previewSound, warmAudio, SOUND_DEFAUL
 import * as PluginRegistry from '../plugins/PluginRegistry.js';
 import { initSync, startSync, stopSync, getSyncStatus, getSyncEngine } from '../lib/sync/SyncController.js';
 import GitHubBackupSettings from './GitHubBackupSettings.jsx';
+import { FolderSettingsSection } from './FolderSettingsSection.jsx';
 
 const ICON_POOL = [
   { id: 'canvas',   label: 'Canvas',   icon: '◈' },
@@ -20,6 +21,7 @@ const ICON_POOL = [
   { id: 'spaces',   label: 'Spaces',   icon: '◉' },
   { id: 'tags',     label: 'Tags',     icon: '♯' },
   { id: 'saved',    label: 'Bookmarks', icon: '✦' },
+  { id: 'browser',  label: 'Bookmarks Browser', icon: '◎' },
   { id: 'starred',  label: 'Starred',  icon: '★' },
   { id: 'archive',  label: 'Archive',  icon: '▣' },
   { id: 'home',     label: 'Home',     icon: '⌂' },
@@ -31,7 +33,7 @@ const ICON_POOL = [
   { id: 'sync',     label: 'Cloud Sync', icon: '⇅' },
 ];
 
-export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
+export function SettingsPanel({ isOpen, onClose, onMenuIconsChange, onCreateFolder, folders, onRestyleFolder }) {
   const [dark, setDark] = useState(isDark());
   const [aiProvider, setAiProvider] = useState('omniroute');
   const [aiKey, setAiKey] = useState('');
@@ -385,16 +387,22 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
   return (
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-dropdown)', background: 'rgba(0,0,0,0.40)' }} />
-      <div role="dialog" aria-label="Settings" style={{
-        position: 'fixed', top: 0, left: 0, height: '100dvh',
-        width: 'min(440px, 100vw)', zIndex: 'var(--z-dropdown)',
-        background: 'var(--glass-frost)', backdropFilter: 'blur(32px) saturate(120%)',
-        WebkitBackdropFilter: 'blur(32px) saturate(120%)',
-        borderRight: '1px solid var(--color-border)',
-        boxShadow: '8px 0 48px var(--glass-cast-shadow)',
-        display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        animation: 'lg-settings-slide 0.25s cubic-bezier(0.32,0.72,0,1) both',
-      }}>
+      <div
+        role="dialog"
+        aria-label="Settings"
+        className="glass-surface"
+        data-glass-surface="dialog"
+        style={{
+          position: 'fixed', top: 0, left: 0, height: '100dvh',
+          width: 'min(440px, 100vw)', zIndex: 'var(--z-dropdown)',
+          background: 'var(--glass-frost)', backdropFilter: 'blur(32px) saturate(120%)',
+          WebkitBackdropFilter: 'blur(32px) saturate(120%)',
+          borderRight: '1px solid var(--color-border)',
+          boxShadow: '8px 0 48px var(--glass-cast-shadow)',
+          display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          animation: 'lg-settings-slide 0.25s cubic-bezier(0.32,0.72,0,1) both',
+        }}
+      >
         <style>{`
           @keyframes lg-settings-slide { from { transform: translateX(-100%); } to { transform: translateX(0); } }
           input[type="range"] { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: var(--color-border); outline: none; cursor: pointer; width: 100%; }
@@ -431,6 +439,7 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
           <button style={{ ...tabBtn('theme', 'Theme', Palette), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('theme')}><Palette size={10} /><span>Theme</span></button>
           <button style={{ ...tabBtn('icons', 'Icons', Eye), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('icons')}><Eye size={10} /><span>Icons</span></button>
           <button style={{ ...tabBtn('ai', 'AI', Sparkle), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('ai')}><Sparkle size={10} /><span>AI</span></button>
+          <button style={{ ...tabBtn('folders', 'Folders', FolderSimple), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('folders')}><FolderSimple size={10} /><span>Folders</span></button>
           <button style={{ ...tabBtn('data', 'Data', Download), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('data')}><Download size={10} /><span>Data</span></button>
           <button style={{ ...tabBtn('plugins', 'Plugins', Sparkle), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('plugins')}><Sparkle size={10} /><span>Plugins</span></button>
           <button style={{ ...tabBtn('sync', 'Sync', Upload), padding: '6px 8px', fontSize: '10px', whiteSpace: 'nowrap' }} onClick={() => setActiveTab('sync')}><Upload size={10} /><span>Sync</span></button>
@@ -765,6 +774,13 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange }) {
             </SettingsSection>
           )}
 
+          {activeTab === 'folders' && (
+            <FolderSettingsSection
+              onCreateFolder={onCreateFolder}
+              folders={folders}
+              onRestyleFolder={onRestyleFolder}
+            />
+          )}
           {activeTab === 'data' && (
             <SettingsSection title="DATA">
               <button onClick={handleExportAll} style={actBtnStyle}><Download size={14} /> Export All Data</button>

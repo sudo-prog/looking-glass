@@ -1,0 +1,51 @@
+/* ═══════════════════════════════════════════════════════════════════
+   LOOKING GLASS — MARBLE GLASS
+   The look when the marble (WebGL2 ray-traced glass) is doing the work.
+
+   The marble draws the glass itself: the room's reflections, the rim and
+   the dispersion. The CSS backdrop-filter underneath still does the blur —
+   it is what the glass is blurring — so the two layers stack: blurred
+   backdrop, then the marble's light on top of it, then the content.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* the marble's canvas, sitting between the blur and the content */
+.lg-marble-glass{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:-1;
+  /* the surface clips it to its own shape */
+  border-radius:inherit;
+}
+
+/* The marble lights the surface now, so the flat tint only needs to tint —
+   the heavy fill would just swallow the reflections. A surface that sets
+   its own background inline keeps it: the tint is a default, not an order. */
+[data-glass-tier="1"] .glass-surface:not([style*="background"]),
+[data-glass-tier="1"] .glass-command-palette:not([style*="background"]){
+  background:rgba(14,14,14,0.30);
+  border-color:rgba(255,255,255,0.05);
+}
+[data-theme="light"][data-glass-tier="1"] .glass-surface:not([style*="background"]),
+[data-theme="light"][data-glass-tier="1"] .glass-command-palette:not([style*="background"]){
+  background:rgba(240,236,229,0.34);
+  border-color:rgba(0,0,0,0.05);
+}
+
+/* the orb: the marble is the whole surface now */
+[data-glass-tier="1"] .lg-orb-glass-surf{
+  background:transparent;
+  border-color:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  box-shadow:
+    0 8px 32px rgba(0,0,0,0.45),
+    0 1px 0 rgba(255,255,255,0.05) inset,
+    0 -1px 0 rgba(0,0,0,0.22) inset;
+}
+[data-glass-tier="1"] .lg-orb-rim,
+[data-glass-tier="1"] .lg-orb-sheen{
+  z-index:3;
+}
