@@ -190,6 +190,41 @@ const SECTION_FLYOUTS = {
   },
 };
 
+/**
+ * The fly-out panel that opens beside the nav rail.
+ *
+ * This is its own component rather than an inline IIFE: an IIFE in JSX puts
+ * the arrow function itself in the child list, and React renders that as an
+ * invalid child — "Functions are not valid as a React child".
+ */
+function FlyoutPanel({ flyout, onClose, onPick }) {
+  const FlyoutIcon = flyout.icon;
+  return (
+    <div className="lg-sidebar__flyout">
+      <div className="lg-sidebar__flyout-header">
+        <span className="lg-sidebar__flyout-title">
+          <FlyoutIcon size={16} weight="regular" />
+          {flyout.title}
+        </span>
+        <button className="lg-sidebar__flyout-close" onClick={onClose} aria-label="Close panel">
+          <X size={14} weight="regular" />
+        </button>
+      </div>
+      {flyout.sections.map((section, si) => (
+        <div key={si} className="lg-sidebar__flyout-section">
+          {section.title && <div className="lg-sidebar__flyout-section-title">{section.title}</div>}
+          {section.items.map(({ id, label, Icon: ItemIcon }) => (
+            <button key={id} className="lg-sidebar__flyout-item" onClick={() => onPick(id)}>
+              <ItemIcon size={14} weight="regular" className="lg-sidebar__flyout-item-icon" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatingsOpen, onAIOrganise, onAISummarise, onSearch, onAddNote, onAddUrl, onExport, onImmichOpen, onVersionsOpen, onTokensOpen, onPluginsOpen, onScenesOpen, onBookmarksBrowserOpen, onCreateFolder, folders, onRestyleFolder }) {
   const [collapsed, setCollapsed] = useState(true);
   const [mobileExpanded, setMobileExpanded] = useState(false);
@@ -549,34 +584,13 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
         </nav>
 
         {/* ── Flyout panel ── */}
-        {activeFlyout && SECTION_FLYOUTS[activeFlyout] && (() => {
-          const flyout = SECTION_FLYOUTS[activeFlyout];
-          const FlyoutIcon = flyout.icon;
-          return (
-            <div className="lg-sidebar__flyout">
-              <div className="lg-sidebar__flyout-header">
-                <span className="lg-sidebar__flyout-title">
-                  <FlyoutIcon size={16} weight="regular" />
-                  {flyout.title}
-                </span>
-                <button className="lg-sidebar__flyout-close" onClick={closeFlyout} aria-label="Close panel">
-                  <X size={14} weight="regular" />
-                </button>
-              </div>
-              {flyout.sections.map((section, si) => (
-                <div key={si} className="lg-sidebar__flyout-section">
-                  {section.title && <div className="lg-sidebar__flyout-section-title">{section.title}</div>}
-                  {section.items.map(({ id, label, Icon: ItemIcon }) => (
-                    <button key={id} className="lg-sidebar__flyout-item" onClick={() => handleFlyoutClick(id)}>
-                      <ItemIcon size={14} weight="regular" className="lg-sidebar__flyout-item-icon" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          );
-        })()}
+        {activeFlyout && SECTION_FLYOUTS[activeFlyout] && (
+          <FlyoutPanel
+            flyout={SECTION_FLYOUTS[activeFlyout]}
+            onClose={closeFlyout}
+            onPick={handleFlyoutClick}
+          />
+        )}
 
         {/* ── Spacer ── */}
         <div className="lg-sidebar__spacer" />

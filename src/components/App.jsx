@@ -861,16 +861,12 @@ export function App() {
       )}
 
       {/* Fichário style editor */}
-      {ficharioStyleTargetId && (() => {
-        const target = items.find((i) => i.id === ficharioStyleTargetId);
-        if (!target) return null;
-        return (
-          <FicharioStyleEditor
-            item={target}
-            onClose={() => setFicharioStyleTargetId(null)}
-          />
-        );
-      })()}
+      {ficharioStyleTargetId && items.find((i) => i.id === ficharioStyleTargetId) && (
+        <FicharioStyleEditor
+          item={items.find((i) => i.id === ficharioStyleTargetId)}
+          onClose={() => setFicharioStyleTargetId(null)}
+        />
+      )}
 
       {/* ScratchPad overlay */}
       <ScratchPad />

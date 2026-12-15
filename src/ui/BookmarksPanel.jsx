@@ -304,10 +304,16 @@ export function BookmarksPanel({ isOpen, onClose }) {
         // no dependency, works in Chromium/Safari/Firefox.
         const { readZipEntries } = await import('../bookmarks/zipReader.js');
         const entries = await readZipEntries(file);
-        bookmarksHtml = entries.Bookmarks?.text || '';
-        readingListHtml = entries.ReadingList?.text || '';
+        // The reader keys entries by their file name — Safari's export puts
+        // them inside a folder, so the key is the bare file name.
+        for (const [name, entry] of Object.entries(entries)) {
+          if (/^bookmarks\.html?$/i.test(name)) bookmarksHtml = entry.text;
+          else if (/^readinglist\.html?$/i.test(name)) readingListHtml = entry.text;
+        }
         if (!bookmarksHtml && !readingListHtml) {
-          throw new Error('No Bookmarks.html or ReadingList.html inside the archive');
+          throw new Error(
+            `No Bookmarks.html or ReadingList.html inside the archive (found: ${Object.keys(entries).join(', ') || 'nothing'})`,
+          );
         }
       } else {
         const text = await file.text();
