@@ -13,6 +13,8 @@ import * as PluginRegistry from '../plugins/PluginRegistry.js';
 import { initSync, startSync, stopSync, getSyncStatus, getSyncEngine } from '../lib/sync/SyncController.js';
 import GitHubBackupSettings from './GitHubBackupSettings.jsx';
 import { FolderSettingsSection } from './FolderSettingsSection.jsx';
+import { useStore } from '../store/useStore.js';
+import { toast } from 'react-hot-toast';
 
 const ICON_POOL = [
   { id: 'canvas',   label: 'Canvas',   icon: '◈' },
@@ -46,6 +48,7 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange, onCreateFold
   const [syncEnabled, setSyncEnabled] = useState(false);
   const [syncStatus, setSyncStatus] = useState(getSyncStatus());
   const [activeTab, setActiveTab] = useState('theme');
+  const [showAiModal, setShowAiModal] = useState(false);
 
   // ── Theme state — glass ──
   const [glassOpacity, setGlassOpacity] = useState(THEME_DEFAULTS.glassOpacity);
@@ -238,8 +241,10 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange, onCreateFold
   }, [preview]);
 
   const handleThemeToggle = useCallback(() => {
-    toggleTheme(!dark ? 'dark' : 'light');
-    setDark(!dark);
+    // toggleTheme sets the theme it is given; pass the one we want.
+    const next = !dark;
+    toggleTheme(next ? 'dark' : 'light');
+    setDark(next);
   }, [dark]);
 
   const handleClearData = useCallback(() => {
@@ -281,6 +286,36 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange, onCreateFold
     window.dispatchEvent(new CustomEvent('lg-export'));
     onClose();
   }, [onClose]);
+
+  // Demo canvas actions are async (IndexedDB writes via the store's
+  // addItem/deleteItem) and resolve with the affected items: an empty
+  // array means the demo items were already present/absent. Toast only
+  // after awaiting, and report errors instead of unconditional success.
+  const handleLoadDemo = useCallback(async () => {
+    try {
+      const added = await useStore.getState().loadDemoCanvas();
+      if (added && added.length > 0) {
+        toast.success('Demo canvas loaded');
+      } else {
+        toast.success('Demo canvas is already loaded');
+      }
+    } catch (err) {
+      toast.error('Failed to load demo canvas: ' + (err?.message || String(err)));
+    }
+  }, []);
+
+  const handleRemoveDemo = useCallback(async () => {
+    try {
+      const removed = await useStore.getState().removeDemoCanvas();
+      if (removed && removed.length > 0) {
+        toast.success('Demo canvas removed');
+      } else {
+        toast.success('No demo canvas to remove');
+      }
+    } catch (err) {
+      toast.error('Failed to remove demo canvas: ' + (err?.message || String(err)));
+    }
+  }, []);
 
   // ── Cloud Sync handlers ──
   // Lazy init pulls local state from the IndexedDB store and hands the
@@ -785,6 +820,28 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange, onCreateFold
             <SettingsSection title="DATA">
               <button onClick={handleExportAll} style={actBtnStyle}><Download size={14} /> Export All Data</button>
               <button onClick={handleClearData} style={{ ...actBtnStyle, color: '#ef4444' }}><Trash size={14} /> Clear All Data</button>
+            </SettingsSection>
+          )}
+          {activeTab === 'data' && (
+            <SettingsSection title="WELCOME TOUR & DEMO">
+              <button
+                onClick={handleLoadDemo}
+                style={actBtnStyle}
+              >
+                <Sparkle size={14} /> Load the demo canvas
+              </button>
+              <button
+                onClick={handleRemoveDemo}
+                style={actBtnStyle}
+              >
+                <Trash size={14} /> Remove the demo canvas
+              </button>
+              <button
+                onClick={() => { useStore.getState().resetOnboarding(); toast.success('The tour will show again'); }}
+                style={actBtnStyle}
+              >
+                <Sparkle size={14} /> Show the welcome tour again
+              </button>
             </SettingsSection>
           )}
           {activeTab === 'plugins' && (

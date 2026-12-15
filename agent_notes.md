@@ -376,3 +376,42 @@ subagents (analytics+masonry, scenes-tour+subheader) + orchestrator's own diff r
 (needs a new dependency), browser extension, plugin system, monetisation, accent-contrast +
 deploy-workflow decisions (owner calls). All four 20261115 branches are leaf branches awaiting the
 user's merge into the integration chain.
+
+### 2026-12-16 (overnight audit finish, ~branch `nightly/20261216-audit-finish`)
+**Final candidate dirty diff on `nightly/20261216-audit-finish`; preserved dirty work
+from `integrate/lg-nightly-20261108`. Build + tests green; independent final gate
+SAFE TO COMMIT/PUSH.**
+
+| Check | Result |
+|---|---|
+| `NODE_OPTIONS=--max-old-space-size=3072 pnpm build` | EXIT 0 (13.76s) |
+| `pnpm test` | 28 files / 309 tests, EXIT 0 |
+| Independent delegate_task final gate | SAFE TO COMMIT/PUSH |
+| OCR | Workspace review timed out but produced 41 findings — critical findings fixed; focused OCR scan of schemaMapper succeeded with 3 nits, all fixed |
+
+**Shipped fixes:**
+- Minimap mount
+- Explicit theme switch fix
+- Markdown exporter HTML stripping
+- Supabase remote schema mapping (object/string jsonb + lossless layout fields +
+  safe invalid input)
+- Demo/onboarding settings controls with persistent load/remove
+- Mobile selection action sheet content-sized/tappable
+- AI self-heal destructive notification cleanup guard
+- Legacy duplicate UI file deletions
+- Current omniroute/openrouter-only AIModal
+
+**Removed from this branch, not shipped:** half-finished Group action. Canvas
+grouping remains a later complete feature (not part of this branch).
+
+**Remaining blockers/gaps (explicit):**
+- **BLOCKER — Supabase authenticated `user_id`/RLS architectural gap**
+  (pre-existing; explicitly NOT closed by this branch — the shipped Supabase
+  work is remote schema mapping only)
+- Tauri/Capacitor builds — toolchain-gated
+- Yjs collab — needs a new dependency
+- GitHub OAuth auto-backup — not implemented
+- Browser extension / plugin system — scaffolding only
+- Monetisation — not live
+- Advanced SVG tools
+- Phase 6 launch-readiness work

@@ -80,13 +80,13 @@ export async function exportToMarkdown(options) {
 
       // Description
       if (item.content?.description) {
-        lines.push(_escapeMd(item.content.description));
+        lines.push(_escapeMd(stripHtml(item.content.description)));
         lines.push('');
       }
 
-      // Text content
+      // Text content — note bodies are Tiptap HTML, so strip it first
       if (item.content?.text) {
-        lines.push(_escapeMd(item.content.text));
+        lines.push(_escapeMd(stripHtml(item.content.text)));
         lines.push('');
       }
 
@@ -144,10 +144,28 @@ export function downloadMarkdown(markdown, filename) {
 
 // ── Internals ──────────────────────────────────────────────
 
+/**
+ * Strip HTML from note text.
+ *
+ * Note bodies are Tiptap HTML. Written into Markdown verbatim they leave
+ * the file full of <p>, <strong> and <ul> tags — which is what the inline
+ * exporter used to do before it was given this function.
+ */
+export function stripHtml(html) {
+  if (!html) return '';
+  if (typeof document === 'undefined') {
+    // No DOM (a worker or a test): drop the tags textually.
+    return String(html).replace(/<[^>]*>/g, '');
+  }
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  return (div.textContent || '').trim();
+}
+
 function _escapeMd(str) {
   if (!str) return '';
   // Escape markdown special chars in headings
-  return str.replace(/[#*`[\]]/g, '\\$&');
+  return str.replace(/[#*[\]]/g, '\\$&');
 }
 
 function _escapeYaml(str) {

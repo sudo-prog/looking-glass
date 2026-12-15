@@ -24,6 +24,7 @@ import {
 } from '@phosphor-icons/react';
 import { SettingsPanel } from '../ui/SettingsPanel.jsx';
 import { BookmarksPanel } from '../ui/BookmarksPanel.jsx';
+import { ModeToggle } from '../ui/ModeToggle.jsx';
 import { toggleTheme, isDark } from '../utils/theme';
 import { loadThemeConfig, saveThemeConfig } from '../utils/themeConfig';
 import './LiquidGlassSidebar.css';
@@ -289,8 +290,11 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
     }));
   }, []);
 
-  const handleThemeToggle = useCallback(() => {
-    const newDark = !dark;
+  // Accepts the new state, and falls back to flipping the current one.
+  // The sidebar's switch passes the state it wants; the plain button does
+  // not, so both call sites work.
+  const handleThemeToggle = useCallback((next) => {
+    const newDark = typeof next === 'boolean' ? next : !dark;
     toggleTheme(newDark ? 'dark' : 'light');
     setDark(newDark);
   }, [dark]);
@@ -597,10 +601,9 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
 
         {/* ── Footer ── */}
         <div className="lg-sidebar__footer">
-          <button className="lg-sidebar__theme-btn" onClick={handleThemeToggle}
-            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
-            {dark ? <Sun size={18} weight="regular" /> : <Moon size={18} weight="regular" />}
-          </button>
+          {/* The theme toggle, as a switch: it announces its state and
+              answers the keyboard, which the plain button did not. */}
+          <ModeToggle isDark={dark} onToggle={handleThemeToggle} />
           <button className="lg-sidebar__settings-btn" onClick={() => setShowSettings(true)}
             aria-label="Open settings" title="Settings">
             <GearSix size={18} weight="regular" />
@@ -612,7 +615,6 @@ export default function LiquidGlassSidebar({ onSpacesOpen, onTagsOpen, onRatings
       <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)}
         onMenuIconsChange={(order) => setMenuIcons(order)}
         onCreateFolder={onCreateFolder} folders={folders} onRestyleFolder={onRestyleFolder} />
-      onCreateFolder={onCreateFolder} folders={folders} onRestyleFolder={onRestyleFolder} />
       <BookmarksPanel isOpen={showBookmarks} onClose={() => setShowBookmarks(false)} />
     </>
   );

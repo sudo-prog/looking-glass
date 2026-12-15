@@ -10,6 +10,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getProviders, loadAIConfig, saveAIConfig, getProviderDef, addCustomProvider, removeCustomProvider, refreshProviders } from '../utils/aiConfig.js';
 import { MarbleBall, paintTextCoverage } from '../lib/glass/marble-glass.js';
+import { getSelfHealSystemPrompt, removeStaleNotifications } from '../utils/ai-self-heal.js';
 import './LiquidOrb.css';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -69,7 +70,14 @@ PATCH_SOURCE — commit a source code fix to GitHub (permanent fix):
 - NEVER guess selectors — check domTree first.
 - For logic bugs or stuck UI: use EVAL to run JavaScript directly in the page.
 - For permanent source fixes: use PATCH_SOURCE to specify file/find/replace (logged to console for dev review).
-- Prefer EVAL for immediate fixes, PATCH_SOURCE for permanent ones that survive page reload.`
+- Prefer EVAL for immediate fixes, PATCH_SOURCE for permanent ones that survive page reload.`;
+
+/**
+ * The system prompt, plus the self-heal capability: the operations that
+ * inspect the live DOM and clear stuck UI without the model having to
+ * hand-write JavaScript for them.
+ */
+const SYS_FULL = SYS + getSelfHealSystemPrompt();
 
 // ═══════════════════════════════════════════════════════════════════
 //  MULTI-PROVIDER AI CALLER
@@ -96,7 +104,7 @@ async function callAI(userMsg, snapshot) {
         'anthropic-version': '2023-06-01',
         'anthropic-dangerous-direct-browser-access': 'true',
       },
-      body: JSON.stringify({ model, max_tokens: 2000, system: SYS, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model, max_tokens: 2000, system: SYS_FULL, messages: [{ role: 'user', content: prompt }] })
     });
     if (!r.ok) throw new Error(`Anthropic ${r.status}: ${(await r.text().catch(() => ''))}`);
     const d = await r.json();
@@ -110,7 +118,7 @@ async function callAI(userMsg, snapshot) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYS }] },
+        system_instruction: { parts: [{ text: SYS_FULL }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: { maxOutputTokens: 2000, temperature: 0.3 },
       })
@@ -136,7 +144,7 @@ async function callAI(userMsg, snapshot) {
       max_tokens: 2000,
       temperature: 0.3,
       messages: [
-        { role: 'system', content: SYS },
+        { role: 'system', content: SYS_FULL },
         { role: 'user', content: prompt },
       ]
     })
@@ -624,6 +632,17 @@ export default function LiquidOrb() {
         classes: el.className && typeof el.className === 'string' ? el.className.split(/\s+/).filter(Boolean) : undefined,
         text: el.children?.length === 0 ? (el.textContent || '').slice(0, 60) : undefined,
       };
+      // Whether the element is actually on screen. Without this the model
+      // sees every class in the document — including the ones that are
+      // display:none — and tries to patch things nobody can see.
+      try {
+        const style = window.getComputedStyle(el);
+        entry.visible = style.display !== 'none'
+          && style.visibility !== 'hidden'
+          && style.opacity !== '0';
+      } catch (_) {
+        entry.visible = true;
+      }
       // Only include if it has an id or classes (useful for targeting)
       if (entry.id || entry.classes?.length) {
         domTree.push(entry);
@@ -709,6 +728,42 @@ export default function LiquidOrb() {
         n.innerHTML = `<span style="color:${dot}">✦</span><span>${esc(op.message || '')}</span>`;
         document.body.appendChild(n);
         setTimeout(() => { n.remove(); }, op.duration || 3000);
+        break;
+      }
+      case 'DOM_SNAPSHOT': {
+        // Hand the model a fresh look at the live DOM, mid-plan.
+        const snap = buildSnapshot();
+        logMut('info', `Snapshot: ${snap.domTree.length} elements`);
+        // Put a count in the log so the user can read it. The snapshot
+        // itself is not sent back to the model in this turn; the next
+        // turn builds a fresh one from the then-current DOM.
+        setLogs((l) => [{ t: 'snapshot', m: `${snap.domTree.length} elements` }, ...l].slice(0, 12));
+        break;
+      }
+      case 'FIX_NOTIFICATIONS': {
+        // Clear stuck toasts, alerts and banners. Shared guard: only
+        // fixed/absolute, notification-like elements that are not protected
+        // (body/html/root, dialogs, the orb/sidebar/canvas) may be removed.
+        const selectors = op.selector
+          ? [op.selector]
+          : ['[class*="notification"]', '[class*="toast"]', '[class*="alert"]',
+             '[role="alert"]', '[role="status"]', '[class*="snackbar"]'];
+        let removed = 0;
+        for (const sel of selectors) {
+          try {
+            removed += removeStaleNotifications(sel);
+          } catch (_) { /* an invalid selector is not worth stopping for */ }
+        }
+        logMut('rm', `Removed ${removed} stuck notification${removed === 1 ? '' : 's'}`);
+        break;
+      }
+      case 'CLEAR_STALE': {
+        const sel = op.selector || '[class*="notification"], [class*="toast"]';
+        let removed = 0;
+        try {
+          removed = removeStaleNotifications(sel);
+        } catch (_) { /* ignore an invalid selector */ }
+        logMut('rm', `Cleared ${removed} matching "${sel}"`);
         break;
       }
       case 'PATCH_ELEMENT': {

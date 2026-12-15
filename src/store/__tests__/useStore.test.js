@@ -192,4 +192,22 @@ describe('useStore (pure state mutations)', () => {
     store.clearTagFilters();
     expect(useStore.getState().activeTagFilters.size).toBe(0);
   });
+
+  test('loadDemoCanvas/removeDemoCanvas go through the store API and persist', async () => {
+    useStore.setState({ canvasId: 'canvas-demo', items: [] });
+    const added = await useStore.getState().loadDemoCanvas();
+    expect(added.length).toBeGreaterThan(0);
+    expect(useStore.getState().items).toHaveLength(added.length);
+    expect(useStore.getState().items.every((i) => i.canvas_id === 'canvas-demo')).toBe(true);
+    const persistedIds = idb.upsertItem.mock.calls.map((c) => c[0]?.id);
+    for (const item of added) expect(persistedIds).toContain(item.id);
+
+    // Second load is a no-op.
+    expect(await useStore.getState().loadDemoCanvas()).toEqual([]);
+
+    const removed = await useStore.getState().removeDemoCanvas();
+    expect(removed).toHaveLength(added.length);
+    expect(useStore.getState().items).toEqual([]);
+    expect(idb.deleteItem).toHaveBeenCalledWith(added[0].id);
+  });
 });

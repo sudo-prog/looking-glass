@@ -5,7 +5,7 @@ import './AIModal.css';
 import Modal from './primitives/Modal';
 
 export default function AIModal({ isOpen, onClose }) {
-  const [provider, setProvider] = useState('gemini-web2api');
+  const [provider, setProvider] = useState('omniroute');
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState('');
   const [customModel, setCustomModel] = useState('');
@@ -20,7 +20,11 @@ export default function AIModal({ isOpen, onClose }) {
     if (!isOpen) return;
     try {
       const cfg = loadAIConfig();
-      if (cfg.provider) setProvider(cfg.provider);
+      // AIModal stays on omniroute/openrouter only, whatever an older
+      // saved config (e.g. gemini-web2api) says.
+      if (cfg.provider === 'omniroute' || cfg.provider === 'openrouter') {
+        setProvider(cfg.provider);
+      }
       if (cfg.model) {
         const p = getProviders()[cfg.provider];
         if (p && p.models.includes(cfg.model)) {
@@ -85,15 +89,12 @@ export default function AIModal({ isOpen, onClose }) {
         ? p.baseURL.replace('{model}', p.models[0]) + `?key=${apiKey.trim()}`
         : p.baseURL;
       const res = await fetch(
+        // AIModal is omniroute/openrouter only — never branch to a direct provider API.
         provider === 'openrouter' ? 'https://openrouter.ai/api/v1/models' :
-        provider === 'anthropic'  ? 'https://api.anthropic.com/v1/models' :
-        provider === 'openai'     ? 'https://api.openai.com/v1/models' :
-        provider === 'google'     ? 'https://generativelanguage.googleapis.com/v1beta/models' :
         `${(p.baseURL || 'http://localhost:4000').replace(/\/chat\/completions.*$/, '')}/models`,
         {
           headers: {
             'Authorization': `Bearer ${apiKey.trim()}`,
-            ...(provider === 'anthropic' ? { 'x-api-key': apiKey.trim(), 'anthropic-version': '2023-06-01' } : {}),
           },
         }
       );
@@ -153,9 +154,11 @@ export default function AIModal({ isOpen, onClose }) {
               onChange={(e) => setProvider(e.target.value)}
               style={{ minHeight: '44px', minWidth: '44px' }}
             >
-              {Object.entries(getProviders()).map(([pid, p]) => (
-                <option key={pid} value={pid}>{p.name}</option>
-              ))}
+              {Object.entries(getProviders())
+                .filter(([pid]) => pid === 'omniroute' || pid === 'openrouter')
+                .map(([pid, p]) => (
+                  <option key={pid} value={pid}>{p.name}</option>
+                ))}
             </select>
           </div>
 

@@ -191,3 +191,40 @@ Verified by the overnight supervisor's own runs: `vite build` EXIT 0 (13.77s) ·
 All four branches are LEAF branches based on `integrate/lg-nightly-20261123`
 (`069f6ff4`, already on origin) and await the user's merge into the integration
 chain.
+
+## 2026-12-16 overnight audit finish — branch `nightly/20261216-audit-finish`
+
+Final candidate (dirty diff; preserved dirty work from
+`integrate/lg-nightly-20261108`). Evidence (orchestrator runs):
+`NODE_OPTIONS=--max-old-space-size=3072 pnpm build` EXIT 0 (13.76s) ·
+`pnpm test` 28 files / 309 tests EXIT 0.
+
+Shipped fixes:
+- [x] Minimap mount
+- [x] Explicit theme switch fix
+- [x] Markdown exporter HTML stripping
+- [x] Supabase remote schema mapping (object/string jsonb + lossless layout
+  fields + safe invalid input)
+- [x] Demo/onboarding settings controls with persistent load/remove
+- [x] Mobile selection action sheet content-sized/tappable
+- [x] AI self-heal destructive notification cleanup guard
+- [x] Legacy duplicate UI file deletions
+- [x] Current omniroute/openrouter-only AIModal
+- [x] Half-finished Group action removed from this branch rather than shipped;
+  canvas grouping remains a later complete feature
+
+Review: independent delegate_task final gate SAFE TO COMMIT/PUSH. OCR workspace
+review timed out but produced 41 findings, critical findings fixed; focused OCR
+scan of schemaMapper succeeded with 3 nits, all fixed.
+
+Remaining blockers/gaps (explicit; not closed by this branch):
+- [ ] **BLOCKER — Supabase authenticated `user_id`/RLS architectural gap**
+  (pre-existing; explicitly NOT closed)
+- [ ] Tauri/Capacitor builds — toolchain-gated
+- [ ] Yjs collab — needs a new dependency
+- [ ] GitHub OAuth auto-backup — not implemented (PAT backup shipped earlier)
+- [ ] Browser extension / plugin system — scaffolding only
+- [ ] Monetisation — not live
+- [ ] Advanced SVG tools
+- [ ] Canvas grouping — later complete feature, not part of this branch
+- [ ] Phase 6 launch-readiness work

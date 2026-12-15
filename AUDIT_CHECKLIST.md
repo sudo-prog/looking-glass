@@ -103,3 +103,39 @@ STILL OPEN (unchanged): 2. GitHub auto-backup OAuth; 3. touch/gesture parity swe
   error/loading/empty states) is untouched; advanced SVG tools (path editor,
   boolean ops, gradient mesh) and canvas grouping/alignment are not
   implemented.
+
+## 2026-12-16 STATUS UPDATE — branch `nightly/20261216-audit-finish`
+
+Final candidate (dirty diff; preserved dirty work from
+`integrate/lg-nightly-20261108`). Evidence:
+`NODE_OPTIONS=--max-old-space-size=3072 pnpm build` EXIT 0 (13.76s) ·
+`pnpm test` 28 files / 309 tests EXIT 0.
+
+Shipped fixes:
+- [x] Minimap mount
+- [x] Explicit theme switch fix
+- [x] Markdown exporter HTML stripping
+- [x] Supabase remote schema mapping (object/string jsonb + lossless layout
+  fields + safe invalid input) — remote mapping only; see blocker below
+- [x] Demo/onboarding settings controls with persistent load/remove
+- [x] Mobile selection action sheet content-sized/tappable
+- [x] AI self-heal destructive notification cleanup guard
+- [x] Legacy duplicate UI file deletions
+- [x] Current omniroute/openrouter-only AIModal
+- [x] Half-finished Group action removed from this branch rather than shipped
+
+Review: independent delegate_task final gate SAFE TO COMMIT/PUSH. OCR workspace
+review timed out but produced 41 findings, critical findings fixed; focused OCR
+scan of schemaMapper succeeded with 3 nits, all fixed.
+
+Remaining blockers/gaps (unchanged unless noted):
+- [ ] **BLOCKER — Supabase authenticated `user_id`/RLS architectural gap**
+  (pre-existing; explicitly NOT closed by this branch)
+- [ ] Tauri/Capacitor builds — toolchain-gated (Rust, `@capacitor` packages)
+- [ ] Yjs collab (item 10) — needs a new dependency
+- [ ] GitHub OAuth auto-backup (item 2) — not implemented
+- [ ] Browser extension (item 12) / plugin system (item 13) — scaffolding only
+- [ ] Monetisation (item 14) — not live
+- [ ] Advanced SVG tools — not implemented
+- [ ] Canvas grouping — later complete feature, not part of this branch
+- [ ] Phase 6 launch-readiness work — untouched

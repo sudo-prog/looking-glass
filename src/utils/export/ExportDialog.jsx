@@ -11,13 +11,7 @@ import { toast } from 'react-hot-toast';
 import { useStore } from '../../store/useStore.js';
 import { exportToPNG, downloadPNG } from './pngExport.js';
 import { exportToPDF, downloadPDF } from './pdfExport.js';
-
-function stripHtml(html) {
-  if (!html) return '';
-  const div     = document.createElement('div');
-  div.innerHTML = html;
-  return div.textContent || '';
-}
+import { exportToMarkdown } from './markdownExport.js';
 
 export function ExportDialog({ onClose }) {
   const [exporting, setExporting] = useState(false);
@@ -38,16 +32,19 @@ export function ExportDialog({ onClose }) {
         filename = `looking-glass-export-${Date.now()}.json`;
         mimeType = 'application/json';
       } else if (format === 'markdown') {
-        const lines = ['# Looking Glass Export\n'];
-        for (const item of allItems) {
-          lines.push(`## ${item.content?.title || 'Untitled'} (${item.type})`);
-          if (item.content?.url)         lines.push(`URL: ${item.content.url}`);
-          // BUG FIX: strip HTML before writing to markdown
-          if (item.content?.text)        lines.push(stripHtml(item.content.text));
-          if (item.content?.description) lines.push(item.content.description);
-          lines.push('');
+        // The shared exporter: frontmatter, canvas headings, type badges,
+        // links, image references and tags. Note bodies are Tiptap HTML,
+        // so it strips the tags before writing them into Markdown.
+        const result = await exportToMarkdown({
+          canvases: [{ name: data.canvases?.[0]?.name || 'Canvas', items: allItems }],
+          format: { includeMetadata: true, includeImages: true, includeLinks: true },
+        });
+        if (!result.ok) {
+          toast.error('Markdown export failed: ' + (result.error || 'Unknown error'));
+          setExporting(false);
+          return;
         }
-        content  = lines.join('\n');
+        content  = result.markdown;
         filename = `looking-glass-export-${Date.now()}.md`;
         mimeType = 'text/markdown';
       } else if (format === 'png') {

@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { CanvasCard } from '../components/CanvasCard.jsx';
 import { DropModePicker } from '../components/DropModePicker.jsx';
 import { SelectionToolbar } from '../ui/SelectionToolbar.jsx';
+import { Minimap } from '../ui/Minimap.jsx';
 import { ITEM_TYPES } from '../data/schema.js';
 import { playSound } from '../utils/microSounds.js';
 
@@ -639,6 +640,14 @@ export function Canvas({
           onClear={() => onClearSelection()}
         />
       </div>
+
+      {/* The minimap: an overview of the whole canvas with a draggable
+          viewport. Click or drag it to pan. */}
+      <Minimap
+        items={items}
+        viewport={viewport}
+        onViewportChange={onViewportChange}
+      />
     </div>
   );
 }

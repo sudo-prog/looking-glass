@@ -4,6 +4,12 @@
  * Wraps a Supabase REST client into the push/pull surface SyncEngine expects.
  * Pure and dependency-injected: pass a fake client in tests, no network needed.
  */
+import {
+  toSupabase,
+  fromSupabase,
+  canvasToSupabase,
+  canvasFromSupabase,
+} from './schemaMapper.js';
 
 const DEFAULT_TABLES = { canvases: 'canvases', items: 'items' };
 
@@ -54,8 +60,8 @@ export function createRemoteAdapter({ client, tables = DEFAULT_TABLES } = {}) {
         client.rest(`/${tables.items}?select=*`),
       ]);
       return {
-        canvases: asArray(canvases).map(normaliseRow),
-        items: asArray(items).map(normaliseRow),
+        canvases: asArray(canvases).map(normaliseRow).map(canvasFromSupabase),
+        items: asArray(items).map(normaliseRow).map(fromSupabase),
       };
     },
 
@@ -70,12 +76,16 @@ export function createRemoteAdapter({ client, tables = DEFAULT_TABLES } = {}) {
       let pushed = 0;
 
       if (canvases.length > 0) {
-        await client.rest(`/${tables.canvases}`, { method: 'POST', body: canvases });
-        pushed += canvases.length;
+        // The items table stores content/meta/style as a JSON `payload`
+        // column; the local shape has them as separate fields.
+        const rows = canvases.map(canvasToSupabase);
+        await client.rest(`/${tables.canvases}`, { method: 'POST', body: rows });
+        pushed += rows.length;
       }
       if (items.length > 0) {
-        await client.rest(`/${tables.items}`, { method: 'POST', body: items });
-        pushed += items.length;
+        const rows = items.map(toSupabase);
+        await client.rest(`/${tables.items}`, { method: 'POST', body: rows });
+        pushed += rows.length;
       }
 
       return { pushed };

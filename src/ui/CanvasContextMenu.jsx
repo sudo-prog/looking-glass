@@ -11,10 +11,11 @@
  *
  * Styled to match the card ContextMenu (same glass + shadow treatment).
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   FolderSimple, NotePencil, Globe, CheckSquare, X,
 } from '@phosphor-icons/react';
+import { BottomSheet } from './BottomSheet.jsx';
 
 const MENU_WIDTH = 210;
 const MENU_HEIGHT = 260;
@@ -143,6 +144,19 @@ export function CanvasContextMenu({ x, y, onClose, onAction }) {
 export function SelectionActionMenu({ x, y, count, onClose, onAction }) {
   const menuRef = useRef(null);
   const [pos, setPos] = useState({ x, y });
+  // On a phone a floating dropdown is unusable — the actions sit under the
+  // thumb and the menu can fall off the screen. There it becomes a
+  // draggable bottom sheet instead.
+  const [isNarrow, setIsNarrow] = useState(
+    typeof window !== 'undefined' && window.innerWidth <= 640,
+  );
+
+  useEffect(() => {
+    const check = () => setIsNarrow(window.innerWidth <= 640);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   useEffect(() => {
     const vw = window.innerWidth;
@@ -151,6 +165,12 @@ export function SelectionActionMenu({ x, y, count, onClose, onAction }) {
   }, [x, y]);
 
   useEffect(() => {
+    // Desktop only: on narrow screens there is no floating menu element
+    // (menuRef stays null) and the mobile path is the BottomSheet, whose
+    // overlay/handle own dismissal. Leaving this active there would call
+    // onClose directly on the very first outside tap, before any action
+    // button's click could fire.
+    if (isNarrow) return;
     const onDown = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) onClose();
     };
@@ -161,9 +181,44 @@ export function SelectionActionMenu({ x, y, count, onClose, onAction }) {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, [onClose, isNarrow]);
 
   const act = (action) => { onAction?.(action); onClose(); };
+
+  // Mobile: close through the BottomSheet lifecycle (it animates out, then
+  // calls onClose) — see requestSheetClose below.
+  const sheetCloseRef = useRef(null);
+  const registerSheetClose = useCallback((fn) => { sheetCloseRef.current = fn; }, []);
+  const requestSheetClose = useCallback(() => {
+    if (sheetCloseRef.current) sheetCloseRef.current();
+    else onClose();
+  }, [onClose]);
+  const actMobile = (action) => { onAction?.(action); requestSheetClose(); };
+
+  // On a narrow screen: a draggable bottom sheet with the same actions.
+  // snap="content" anchors the short sheet at the bottom with no translate,
+  // so every action row is fully visible and tappable. (A viewport-fraction
+  // snap such as "half" would translate the short sheet 50dvh down —
+  // mostly off-screen, with the rows unreachable.)
+  if (isNarrow) {
+    return (
+      <BottomSheet isOpen onClose={onClose} snap="content" registerClose={registerSheetClose}>
+        <div role="menu" aria-label="Selection actions">
+          <div style={{
+            padding: '10px 14px 8px', borderBottom: '1px solid var(--color-border)',
+            fontFamily: 'var(--font-ui)', fontSize: '10px', letterSpacing: '0.12em',
+            textTransform: 'uppercase', color: 'var(--text-secondary)',
+          }}>
+            {count} selected
+          </div>
+          <div style={{ paddingTop: '4px', paddingBottom: '4px' }}>
+            <MenuItem icon={FolderSimple} label="New Folder" onClick={() => actMobile('new-folder')} />
+            <MenuItem icon={CheckSquare} label="Select All" onClick={() => actMobile('select-all')} />
+          </div>
+        </div>
+      </BottomSheet>
+    );
+  }
 
   return (
     <div

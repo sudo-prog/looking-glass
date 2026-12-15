@@ -8,6 +8,8 @@ import { createItem, ITEM_TYPES, createFicharioPage, FICHARIO_COLOR_ORDER, FICHA
 import { spacesSlice } from '../ui/spacesSlice.js';
 import { immichSlice } from './immichSlice.js';
 import { playSound } from '../utils/microSounds.js';
+import { hasSeenOnboarding as readOnboardingSeen, markOnboardingSeen as writeOnboardingSeen, resetOnboarding as clearOnboarding } from '../onboarding/onboardingStore.js';
+import { loadDemoCanvas, removeDemoCanvas } from '../onboarding/DemoCanvasLoader.js';
 
 let viewportSaveTimer = null;
 
@@ -70,11 +72,22 @@ export const useStore = create((set, get) => ({
     set({ items: items || [] });
   },
 
-  hasSeenOnboarding: localStorage.getItem('lg_onboarding_seen') === 'true',
+  hasSeenOnboarding: readOnboardingSeen(),
   markOnboardingSeen: () => {
-    localStorage.setItem('lg_onboarding_seen', 'true');
+    writeOnboardingSeen();
     set({ hasSeenOnboarding: true });
   },
+  /** Forget the onboarding, so it shows again next launch. */
+  resetOnboarding: () => {
+    clearOnboarding();
+    set({ hasSeenOnboarding: false });
+  },
+  /** Put the demo canvas back, so a new user has something to look at. */
+  // Pass the store API ({ getState, setState }), not the get() snapshot:
+  // the loader reads items via getState() and mutates via addItem/deleteItem.
+  loadDemoCanvas: () => loadDemoCanvas({ getState: get, setState: set }),
+  /** Take the demo canvas away again. */
+  removeDemoCanvas: () => removeDemoCanvas({ getState: get, setState: set }),
 
   // Switch to a different canvas (Space)
   switchCanvas: async (canvasId) => {

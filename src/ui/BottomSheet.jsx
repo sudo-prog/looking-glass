@@ -22,13 +22,20 @@ import { createPortal } from 'react-dom';
 //   PEEK  = 82vh from top  (peeking at bottom)
 //   CLOSE = 105vh          (off screen)
 const SNAP = {
-  full:  0.10,
-  half:  0.50,
-  peek:  0.82,
+  full:    0.10,
+  half:    0.50,
+  peek:    0.82,
+  // Content-sized: sheet is short, so anchor it at the bottom with no
+  // translateY offset. Any viewport-fraction snap (half/peek) would push a
+  // short sheet mostly or entirely off-screen.
+  content: 0,
 };
 const CLOSE_THRESHOLD = 0.92; // if dragged below this, close
+// A content-sized sheet is only as tall as its content, so a downward drag
+// of this fraction of the viewport is already a deliberate dismiss swipe.
+const CONTENT_CLOSE_THRESHOLD = 0.30;
 
-export function BottomSheet({ isOpen, onClose, snap = 'half', children }) {
+export function BottomSheet({ isOpen, onClose, snap = 'half', registerClose, children }) {
   const sheetRef    = useRef(null);
   const [yFrac, setYFrac] = useState(1.05); // 1.05 = off-screen initially
   const isDragging      = useRef(false);
@@ -36,6 +43,7 @@ export function BottomSheet({ isOpen, onClose, snap = 'half', children }) {
   const dragStartFrac   = useRef(0);
 
   const targetFrac = SNAP[snap] ?? SNAP.half;
+  const isContent  = snap === 'content';
 
   // ── Animate open ────────────────────────────────────────
   useEffect(() => {
@@ -50,6 +58,13 @@ export function BottomSheet({ isOpen, onClose, snap = 'half', children }) {
     setYFrac(1.05);
     setTimeout(onClose, 260);
   }, [onClose]);
+
+  // Let callers close through this lifecycle (animate out, then onClose)
+  // instead of unmounting us mid-animation via onClose directly.
+  useEffect(() => {
+    registerClose?.(handleClose);
+    return () => registerClose?.(null);
+  }, [handleClose, registerClose]);
 
   // ── Drag handle ──────────────────────────────────────────
   const handlePointerDown = useCallback((e) => {
@@ -70,18 +85,31 @@ export function BottomSheet({ isOpen, onClose, snap = 'half', children }) {
     if (!isDragging.current) return;
     isDragging.current = false;
 
+    if (isContent) {
+      // Content-sized: no viewport-fraction snap points apply — a short
+      // sheet sits whole at the bottom. Dismiss only on a real downward
+      // swipe, otherwise settle back to translateY(0) fully visible.
+      if (yFrac >= CONTENT_CLOSE_THRESHOLD) {
+        handleClose();
+        return;
+      }
+      setYFrac(0);
+      return;
+    }
+
     if (yFrac >= CLOSE_THRESHOLD) {
       handleClose();
       return;
     }
 
-    // Snap to nearest defined snap point
-    const points  = Object.values(SNAP);
+    // Snap to nearest defined snap point (content excluded: it is 0-offset,
+    // only meaningful as a resting anchor, not a drag destination)
+    const points  = [SNAP.full, SNAP.half, SNAP.peek];
     const closest = points.reduce((prev, curr) =>
       Math.abs(curr - yFrac) < Math.abs(prev - yFrac) ? curr : prev
     );
     setYFrac(closest);
-  }, [yFrac, handleClose]);
+  }, [yFrac, handleClose, isContent]);
 
   // ── Escape key ───────────────────────────────────────────
   useEffect(() => {

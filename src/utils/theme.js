@@ -20,8 +20,19 @@ export const applyTheme = (theme) => {
   window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme } }));
 };
 
+/**
+ * Apply a theme.
+ *
+ * Pass a theme to set it; pass nothing to flip the current one. The old
+ * version always flipped whatever it was given, so asking for 'dark' while
+ * in light mode left you in light mode.
+ */
 export const toggleTheme = (theme) => {
-  const current = theme || document.documentElement.getAttribute('data-theme') || 'dark';
+  if (theme === 'dark' || theme === 'light') {
+    applyTheme(theme);
+    return;
+  }
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
   applyTheme(current === 'dark' ? 'light' : 'dark');
 };
 
