@@ -228,3 +228,9 @@ Remaining blockers/gaps (explicit; not closed by this branch):
 - [ ] Advanced SVG tools
 - [ ] Canvas grouping — later complete feature, not part of this branch
 - [ ] Phase 6 launch-readiness work
+
+## Deferred to next session — 2026-12-16 (AIModal wiring)
+
+- [ ] **Finish AIModal wiring in `src/ui/SettingsPanel.jsx`** — deferred to the next session on purpose. The `import AIModal from './AIModal.jsx';` line, the "Quick setup…" button and the `<AIModal isOpen={showAiModal} onClose={() => setShowAiModal(false)} />` render were removed today (commit 0b38515f) because they were half-wired and referenced an undeclared `setShowAiModal`; the now-unused `showAiModal` state line was removed as well, so `src/ui/AIModal.jsx` is currently an unwired component.
+  Remaining steps, in order: (1) add `const [showAiModal, setShowAiModal] = useState(false);` back into the `SettingsPanel` component (next to the other `useState` calls near the top); (2) add `import AIModal from './AIModal.jsx';` to the imports; (3) add the "Quick setup…" button inside the `activeTab === 'ai'` section, calling `setShowAiModal(true)`; (4) render `<AIModal isOpen={showAiModal} onClose={() => setShowAiModal(false)} />` near the panel root. AIModal's prop contract is `{ isOpen, onClose }` (see `src/ui/AIModal.jsx` line 7).
+  Acceptance: `npm run build` exits 0 AND `npx vitest run` passes, AND clicking "Quick setup…" in Settings → AI opens the modal and Escape closes it.

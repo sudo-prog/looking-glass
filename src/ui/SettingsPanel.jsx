@@ -48,7 +48,6 @@ export function SettingsPanel({ isOpen, onClose, onMenuIconsChange, onCreateFold
   const [syncEnabled, setSyncEnabled] = useState(false);
   const [syncStatus, setSyncStatus] = useState(getSyncStatus());
   const [activeTab, setActiveTab] = useState('theme');
-  const [showAiModal, setShowAiModal] = useState(false);
 
   // ── Theme state — glass ──
   const [glassOpacity, setGlassOpacity] = useState(THEME_DEFAULTS.glassOpacity);
